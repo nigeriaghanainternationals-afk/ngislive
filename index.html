@@ -8022,9 +8022,11 @@ function extrasFor(student,termId,sessionId,classId){
   const a=X.att&&X.att.ok&&X.att.opened>0?X.att:null;
   const mine=a?(a.by[String(student.id)]||{p:0,a:0}):null;
   /* typed-in totals win over the register: school days by the admin, days present by the class teacher */
-  const dOpen=(X.mDays!=null&&Number.isFinite(X.mDays))?X.mDays:((X.days!=null&&Number.isFinite(X.days))?X.days:null);
   const mp=(X.mPres||{})[String(student.id)];
   const dPres=(mp!=null&&Number.isFinite(mp))?mp:(mine?mine.p/2:null);
+  let dOpen=(X.mDays!=null&&Number.isFinite(X.mDays))?X.mDays:((X.days!=null&&Number.isFinite(X.days))?X.days:null);
+  /* registers may only cover some days: never show more days present than days opened unless admin set the figure */
+  if(!(X.mDays!=null&&Number.isFinite(X.mDays))&&dPres!==null&&dOpen!==null&&dPres>dOpen)dOpen=dPres;
   const c=X.com[String(student.id)]||{};
   return{gender:window.ngisGenderLabel?window.ngisGenderLabel(student):'-',
     opened:dOpen!==null?fmtDays(dOpen):'-',present:dPres!==null?fmtDays(dPres):'-',absent:(dOpen!==null&&dPres!==null)?fmtDays(Math.max(0,dOpen-dPres)):'-',
@@ -8260,7 +8262,7 @@ window.tsCSave=async function(){
   if(!rows.length)return;
   for(const part of chunkArray(rows,200)){const {error}=await supabaseClient.from('term_report_comments').upsert(part,{onConflict:'student_id,term_id,session_id'});if(error){showToast(cMissing(error),'error');return;}}
   /* total days present typed in by the class teacher / admin (blank = fall back to the register) */
-  const ar=[],bad=[];const lim=(()=>{const o=window._tsCOpen||{};const typed=$('tsCDaysOpen').value;const v=(isAdmin()&&typed!=='')?Number(typed):(o.manual!=null?o.manual:o.auto);return Number.isFinite(v)?v:null;})();
+  const ar=[],bad=[];const lim=(()=>{const o=window._tsCOpen||{};const typed=$('tsCDaysOpen').value;const v=(isAdmin()&&typed!=='')?Number(typed):o.manual;return(v!=null&&Number.isFinite(v))?v:null;})();
   document.querySelectorAll('#tsCWrap tr[data-sid]').forEach(tr=>{const inp=tr.querySelector('.tsC-d');if(!inp)return;
     const raw=inp.value.trim(),v=raw===''?null:Number(raw);
     if(v!==null&&(!Number.isFinite(v)||v<0||(lim!==null&&v>lim))){bad.push(tr.children[1].textContent);return;}
