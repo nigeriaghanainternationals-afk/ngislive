@@ -1668,21 +1668,21 @@ body.ngis-section-mode #adminLoginTab,body.ngis-section-mode #managementLoginTab
 
 <div id="tsComments" class="section hidden"><div class="card">
 <div class="card-header"><h3><i class="fas fa-comments"></i> Termly Comments &amp; Next Term</h3></div>
-<div class="ts-note">Write each pupil's <b>Class Teacher's Comment</b> for the termly report card here. The <b>Head Teacher's Comment</b> (Nursery &amp; Primary) or <b>Principal's Comment</b> (Secondary) and the <b>Next Term Begins</b> date are entered by the administrator. <b>Total days school opened</b> is worked out automatically from all the marked Class Registers for the term (one number for the whole school, same on every report card). Each pupil's <b>days present</b> is copied from their class register.</div>
+<div class="ts-note">Write each pupil's <b>Class Teacher's Comment</b> for the termly report card here. The <b>Head Teacher's Comment</b> (Nursery &amp; Primary) or <b>Principal's Comment</b> (Secondary) and the <b>Next Term Begins</b> date are entered by the administrator. <b>Total days school opened</b> is entered by the administrator once for the term and appears on every pupil's report card (if the administrator leaves it blank, it is worked out from the marked Class Registers). The class teacher can type each pupil's <b>total days present</b> for the term directly in the table below, with no need to mark the daily register (if left blank, it is copied from the class register).</div>
 <div class="form-grid">
 <div class="form-group"><label>Class</label><select id="tsCClass" onchange="tsCLoad()"></select></div>
 <div class="form-group"><label>Term</label><select id="tsCTerm" onchange="tsCLoad()"></select></div>
 <div class="form-group"><label>Session</label><select id="tsCSession" onchange="tsCLoad()"></select></div>
 </div>
 <div id="tsCNextBox" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 16px">
-<div class="form-group" style="margin:0"><label><i class="fas fa-school"></i> Total days school opened (from registers)</label><input type="text" id="tsCDaysOpen" readonly placeholder="from registers" style="width:150px;background:#f1f3f5;font-weight:700"></div>
+<div class="form-group" style="margin:0"><label><i class="fas fa-school"></i> Total days school opened</label><input type="number" id="tsCDaysOpen" min="0" max="366" step="0.5" readonly placeholder="from registers" style="width:150px;background:#f1f3f5;font-weight:700"></div>
 <div class="form-group" style="margin:0"><label><i class="fas fa-calendar-day"></i> Next term begins</label><input type="date" id="tsCNextDate"></div>
-<button class="btn btn-primary" id="tsCNextBtn" onclick="tsCSaveNext()"><i class="fas fa-save"></i> Save Date</button>
+<button class="btn btn-primary" id="tsCNextBtn" onclick="tsCSaveNext()"><i class="fas fa-save"></i> Save Days &amp; Date</button>
 <span id="tsCNextNote" style="font-size:.78rem;color:#888"></span>
 </div>
 <div id="tsCStatus" style="margin-bottom:10px"></div>
 <div id="tsCWrap" class="ts-scroll"></div>
-<div id="tsCActions" class="ts-btnrow" style="display:none;justify-content:flex-end"><button class="btn btn-primary" onclick="tsCSave()"><i class="fas fa-save"></i> Save Comments</button></div>
+<div id="tsCActions" class="ts-btnrow" style="display:none;justify-content:flex-end"><button class="btn btn-primary" onclick="tsCSave()"><i class="fas fa-save"></i> Save Comments &amp; Attendance</button></div>
 <div id="tsTBox" style="display:none;margin-top:26px;border-top:2px solid #e0e0e0;padding-top:16px">
 <h3 style="margin:0 0 6px"><i class="fas fa-star"></i> Affective Domain &amp; Psychomotor Skills</h3>
 <div class="ts-note" style="margin-bottom:10px">Rate each pupil for every trait using <b>A, B, C, D or F</b>. The rating is ticked on the termly report card. <b>Key:</b> A = Excellent, B = Very Good, C = Good, D = Fair, F = Poor.</div>
@@ -7986,7 +7986,7 @@ function traitsHtml(r){
     '<div style="margin-top:4px;font-size:10px;color:#555"><b>Key:</b> A = Excellent | B = Very Good | C = Good | D = Fair | F = Poor</div>';
 }
 async function loadExtras(classId,termId,sessionId){
-  const X={att:null,com:{},next:'',days:null,tr:{}};
+  const X={att:null,com:{},next:'',days:null,tr:{},mDays:null,mPres:{}};
   const cid=String(classId),tid=String(termId),sid=String(sessionId);
   /* every lookup is independent, so run them together instead of one after another */
   await Promise.all([
@@ -8002,6 +8002,14 @@ async function loadExtras(classId,termId,sessionId){
       if(!r.error&&r.data)X.next=r.data.next_term_begins||'';
     }catch(e){}})(),
     (async()=>{try{
+      const r=await supabaseClient.from('term_school_days').select('days_opened').eq('term_id',tid).eq('session_id',sid).maybeSingle();
+      if(!r.error&&r.data&&r.data.days_opened!=null&&r.data.days_opened!=='')X.mDays=Number(r.data.days_opened);
+    }catch(e){}})(),
+    (async()=>{try{
+      const r=await supabaseClient.from('term_attendance_totals').select('student_id,days_present').eq('term_id',tid).eq('session_id',sid).eq('class_id',cid);
+      if(!r.error)(r.data||[]).forEach(x=>{if(x.days_present!=null&&x.days_present!=='')X.mPres[String(x.student_id)]=Number(x.days_present);});
+    }catch(e){}})(),
+    (async()=>{try{
       const r=await supabaseClient.from('term_report_traits').select('student_id,ratings').eq('term_id',tid).eq('session_id',sid).eq('class_id',cid);
       if(!r.error)(r.data||[]).forEach(x=>{X.tr[String(x.student_id)]=x.ratings||{};});else console.warn('term_report_traits:',r.error.message);
     }catch(e){}})()
@@ -8010,10 +8018,13 @@ async function loadExtras(classId,termId,sessionId){
 }
 window.ngisTermlyExtras=loadExtras;
 function extrasFor(student,termId,sessionId,classId){
-  const X=RX[rxKey(classId,termId,sessionId)]||{att:null,com:{},next:'',days:null,tr:{}};
+  const X=RX[rxKey(classId,termId,sessionId)]||{att:null,com:{},next:'',days:null,tr:{},mDays:null,mPres:{}};
   const a=X.att&&X.att.ok&&X.att.opened>0?X.att:null;
   const mine=a?(a.by[String(student.id)]||{p:0,a:0}):null;
-  const dOpen=(X.days!=null&&Number.isFinite(X.days))?X.days:null,dPres=mine?mine.p/2:null;
+  /* typed-in totals win over the register: school days by the admin, days present by the class teacher */
+  const dOpen=(X.mDays!=null&&Number.isFinite(X.mDays))?X.mDays:((X.days!=null&&Number.isFinite(X.days))?X.days:null);
+  const mp=(X.mPres||{})[String(student.id)];
+  const dPres=(mp!=null&&Number.isFinite(mp))?mp:(mine?mine.p/2:null);
   const c=X.com[String(student.id)]||{};
   return{gender:window.ngisGenderLabel?window.ngisGenderLabel(student):'-',
     opened:dOpen!==null?fmtDays(dOpen):'-',present:dPres!==null?fmtDays(dPres):'-',absent:(dOpen!==null&&dPres!==null)?fmtDays(Math.max(0,dOpen-dPres)):'-',
@@ -8164,6 +8175,7 @@ window.tsStudentPdf=async function(){try{const h=await studentHtml();if(!h){show
 /* ---------- Termly comments + next-term date ---------- */
 const cMay=cid=>isAdmin()||(typeof ngisIsDesignatedClassTeacher==='function'&&ngisIsDesignatedClassTeacher(cid));
 function cMissing(e){const m=String(e?.message||e||'');return /term_report_|relation|schema cache|does not exist/i.test(m)?'Comments table not found. Run termly_report_setup.sql once in Supabase > SQL Editor, then refresh this page. ('+m+')':m;}
+function attMissing(e){const m=String(e?.message||e||'');return /term_school_days|term_attendance_totals|relation|schema cache|does not exist/i.test(m)?'Attendance table not found. Run term_attendance_setup.sql once in Supabase > SQL Editor, then refresh this page. ('+m+')':m;}
 function tsCFill(){
   fillCommon('tsC');
   if(!isAdmin()){const own=new Set((typeof ngisDesignatedClassIds==='function'?ngisDesignatedClassIds():[]).map(String));
@@ -8181,21 +8193,32 @@ window.tsCLoad=async function(){
   try{const r=await supabaseClient.from('term_report_settings').select('next_term_begins').eq('term_id',String(t)).eq('session_id',String(se)).maybeSingle();
     $('tsCNextDate').value=(!r.error&&r.data&&r.data.next_term_begins)?String(r.data.next_term_begins).slice(0,10):'';
     if(r.error&&!/no rows|PGRST116/i.test(r.error.message))$('tsCStatus').innerHTML='<div class="rg-warn bad">'+esc(cMissing(r.error))+'</div>';}catch(e){}
-  try{const o=await window.ngisSchoolOpenedTerm(t,se);$('tsCDaysOpen').value=o&&o.ok?fmtDays(o.days):'';$('tsCDaysOpen').placeholder=o&&o.ok?'':'no register marked yet';}catch(e){}
+  let mOpen=null,autoOpen=null;
+  try{const q=await supabaseClient.from('term_school_days').select('days_opened').eq('term_id',String(t)).eq('session_id',String(se)).maybeSingle();
+    if(!q.error&&q.data&&q.data.days_opened!=null&&q.data.days_opened!=='')mOpen=Number(q.data.days_opened);
+    else if(q.error&&!/no rows|PGRST116/i.test(q.error.message||''))$('tsCStatus').innerHTML='<div class="rg-warn bad">'+esc(attMissing(q.error))+'</div>';}catch(e){}
+  try{const o=await window.ngisSchoolOpenedTerm(t,se);if(o&&o.ok)autoOpen=o.days;}catch(e){}
+  window._tsCOpen={manual:mOpen,auto:autoOpen};
+  const dEl=$('tsCDaysOpen');
+  if(isAdmin()){dEl.readOnly=false;dEl.style.background='#fff';dEl.value=mOpen!=null?String(mOpen):'';dEl.placeholder=autoOpen!=null?'auto: '+fmtDays(autoOpen):'e.g. 60';}
+  else{dEl.readOnly=true;dEl.style.background='#f1f3f5';dEl.value=mOpen!=null?fmtDays(mOpen):(autoOpen!=null?fmtDays(autoOpen):'');dEl.placeholder='set by administrator';}
   if(!c){$('tsCWrap').innerHTML='<div class="empty-state">Choose a class.</div>';return;}
   if(!cMay(c)){$('tsCWrap').innerHTML='<div class="empty-state">Only the class teacher of this class can write its comments.</div>';return;}
   const list=students.filter(s=>sameId(s.class_id,c)).sort((a,b)=>String(a.name).localeCompare(b.name));
   if(!list.length){$('tsCWrap').innerHTML='<div class="empty-state">No students in this class.</div>';return;}
-  let com={},att=null;
+  let com={},att=null,mPres={};
+  try{const q=await supabaseClient.from('term_attendance_totals').select('student_id,days_present').eq('term_id',String(t)).eq('session_id',String(se)).eq('class_id',String(c));
+    if(q.error)$('tsCStatus').innerHTML='<div class="rg-warn bad">'+esc(attMissing(q.error))+'</div>';
+    else(q.data||[]).forEach(x=>{if(x.days_present!=null&&x.days_present!=='')mPres[String(x.student_id)]=Number(x.days_present);});}catch(e){}
   const r=await supabaseClient.from('term_report_comments').select('student_id,teacher_comment,principal_comment').eq('term_id',String(t)).eq('session_id',String(se)).eq('class_id',String(c));
   if(r.error){$('tsCStatus').innerHTML='<div class="rg-warn bad">'+esc(cMissing(r.error))+'</div>';}else(r.data||[]).forEach(x=>com[String(x.student_id)]=x);
   try{att=await window.ngisRegisterTermSummary(c,t,se);}catch(e){}
-  const hasAtt=att&&att.ok&&att.opened>0;
+  const hasAtt=(att&&att.ok&&att.opened>0)||Object.keys(mPres).length>0;
   const ta=(cls,sid,val,dis)=>'<textarea class="'+cls+'" data-sid="'+esc(sid)+'" rows="2" maxlength="600" style="width:100%;min-width:220px;padding:8px;border:2px solid #e0e0e0;border-radius:8px;font-size:.85rem"'+(dis?' disabled':'')+'>'+esc(val||'')+'</textarea>';
-  $('tsCWrap').innerHTML=(hasAtt?'':'<div class="rg-warn" style="margin-bottom:10px">No attendance has been marked in the Class Register for this class and term yet, so days present will show “-” on the report card.</div>')+
-   '<table class="ts-grid"><thead><tr><th>#</th><th style="text-align:left">Student</th><th>Gender</th><th>Days Present</th><th style="text-align:left">Class Teacher\'s Comment</th>'+(isAdmin()?'<th style="text-align:left">'+headTitle(c)+'\'s Comment</th>':'')+'</tr></thead><tbody>'+
-   list.map((s,i)=>{const x=com[String(s.id)]||{},a=hasAtt?(att.by[String(s.id)]||{p:0}):null;
-     return '<tr data-sid="'+esc(s.id)+'"><td data-label="#">'+(i+1)+'</td><td data-label="Student" style="text-align:left">'+esc(s.name)+'</td><td data-label="Gender">'+esc(window.ngisGenderLabel?window.ngisGenderLabel(s):'-')+'</td><td data-label="Days Present">'+(a?fmtDays(a.p/2):'-')+'</td><td data-label="Class Teacher\'s Comment">'+ta('tsC-t',s.id,x.teacher_comment,false)+'</td>'+(isAdmin()?'<td data-label="'+headTitle(c)+'\'s Comment">'+ta('tsC-p',s.id,x.principal_comment,false)+'</td>':'')+'</tr>';}).join('')+'</tbody></table>';
+  $('tsCWrap').innerHTML=(hasAtt?'':'<div class="rg-warn" style="margin-bottom:10px">No attendance has been entered for this class and term yet. Type each pupil\'s total days present below (or mark the Class Register), otherwise days present will show “-” on the report card.</div>')+
+   '<table class="ts-grid"><thead><tr><th>#</th><th style="text-align:left">Student</th><th>Gender</th><th>Total Days Present</th><th style="text-align:left">Class Teacher\'s Comment</th>'+(isAdmin()?'<th style="text-align:left">'+headTitle(c)+'\'s Comment</th>':'')+'</tr></thead><tbody>'+
+   list.map((s,i)=>{const x=com[String(s.id)]||{},a=(att&&att.ok&&att.opened>0)?(att.by[String(s.id)]||{p:0}):null;
+     return '<tr data-sid="'+esc(s.id)+'"><td data-label="#">'+(i+1)+'</td><td data-label="Student" style="text-align:left">'+esc(s.name)+'</td><td data-label="Gender">'+esc(window.ngisGenderLabel?window.ngisGenderLabel(s):'-')+'</td><td data-label="Total Days Present"><input type="number" class="tsC-d" data-sid="'+esc(s.id)+'" min="0" max="366" step="0.5" value="'+(mPres[String(s.id)]!=null?esc(mPres[String(s.id)]):'')+'" placeholder="'+(a?'register: '+fmtDays(a.p/2):'type total')+'" style="width:100px;padding:8px;border:2px solid #e0e0e0;border-radius:8px;font-size:.9rem;text-align:center"></td><td data-label="Class Teacher\'s Comment">'+ta('tsC-t',s.id,x.teacher_comment,false)+'</td>'+(isAdmin()?'<td data-label="'+headTitle(c)+'\'s Comment">'+ta('tsC-p',s.id,x.principal_comment,false)+'</td>':'')+'</tr>';}).join('')+'</tbody></table>';
   $('tsCActions').style.display='flex';
   tsTLoad(c,t,se,list);
 };
@@ -8236,14 +8259,28 @@ window.tsCSave=async function(){
     rows.push(row);});
   if(!rows.length)return;
   for(const part of chunkArray(rows,200)){const {error}=await supabaseClient.from('term_report_comments').upsert(part,{onConflict:'student_id,term_id,session_id'});if(error){showToast(cMissing(error),'error');return;}}
-  showToast('Comments saved for '+rows.length+' students');
+  /* total days present typed in by the class teacher / admin (blank = fall back to the register) */
+  const ar=[],bad=[];const lim=(()=>{const o=window._tsCOpen||{};const typed=$('tsCDaysOpen').value;const v=(isAdmin()&&typed!=='')?Number(typed):(o.manual!=null?o.manual:o.auto);return Number.isFinite(v)?v:null;})();
+  document.querySelectorAll('#tsCWrap tr[data-sid]').forEach(tr=>{const inp=tr.querySelector('.tsC-d');if(!inp)return;
+    const raw=inp.value.trim(),v=raw===''?null:Number(raw);
+    if(v!==null&&(!Number.isFinite(v)||v<0||(lim!==null&&v>lim))){bad.push(tr.children[1].textContent);return;}
+    ar.push({student_id:String(tr.dataset.sid),class_id:String(c),term_id:String(t),session_id:String(se),days_present:v,updated_by:currentUser.name||String(currentUser.id),updated_at:now});});
+  if(bad.length){showToast('Comments saved, but days present not saved: check '+bad.slice(0,3).join(', ')+(bad.length>3?' and '+(bad.length-3)+' more':'')+(lim!==null?' (cannot be more than '+fmtDays(lim)+' days opened)':''),'error');return;}
+  for(const part of chunkArray(ar,200)){const {error}=await supabaseClient.from('term_attendance_totals').upsert(part,{onConflict:'student_id,term_id,session_id'});if(error){showToast('Comments saved, but attendance was not: '+attMissing(error),'error');return;}}
+  showToast('Comments and attendance saved for '+rows.length+' students');
 };
 window.tsCSaveNext=async function(){
   if(!isAdmin()){showToast('Only the administrator can change these','error');return;}
   const t=$('tsCTerm').value,se=$('tsCSession').value,d=$('tsCNextDate').value;
   if(!t||!se){showToast('Select term and session first','error');return;}
   const {error}=await supabaseClient.from('term_report_settings').upsert({term_id:String(t),session_id:String(se),next_term_begins:d||null,updated_by:currentUser.name||String(currentUser.id),updated_at:new Date().toISOString()},{onConflict:'term_id,session_id'});
-  showToast(error?cMissing(error):(d?'Next term date saved: '+fmtLongDate(d):'Next term date cleared'),error?'error':'success');
+  if(error){showToast(cMissing(error),'error');return;}
+  const raw=$('tsCDaysOpen').value.trim(),dv=raw===''?null:Number(raw);
+  if(dv!==null&&(!Number.isFinite(dv)||dv<0||dv>366)){showToast('Enter a valid number of days school opened','error');return;}
+  const e2=(await supabaseClient.from('term_school_days').upsert({term_id:String(t),session_id:String(se),days_opened:dv,updated_by:currentUser.name||String(currentUser.id),updated_at:new Date().toISOString()},{onConflict:'term_id,session_id'})).error;
+  if(e2){showToast('Date saved, but days opened was not: '+attMissing(e2),'error');return;}
+  window._tsCOpen=Object.assign(window._tsCOpen||{},{manual:dv});
+  showToast('Saved: '+(dv!==null?fmtDays(dv)+' days school opened':'days opened will be calculated from registers')+(d?' · next term '+fmtLongDate(d):''));
 };
 
 window.TS={total,grade,r2,n0,opts,esc,ensureRef,tsErr,fillCommon,makePdf,tsSync};
