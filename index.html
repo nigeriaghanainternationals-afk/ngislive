@@ -627,6 +627,23 @@ tr:last-child td{border-bottom:none}
  .ts-btnrow .btn{flex:1 1 100%;justify-content:center}
 }
 
+
+/* ===== Traits grid: separate Affective / Psychomotor tabs + pinned student name ===== */
+.tsT-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.tsT-tab{flex:1 1 180px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 14px;border:2px solid #d5dbd7;border-radius:12px;background:#fff;color:#555;font-weight:700;font-size:.9rem;cursor:pointer;font-family:inherit}
+.tsT-tab small{font-weight:600;opacity:.8}
+.tsT-tab.on.aff{background:#1a5f2a;border-color:#1a5f2a;color:#fff}
+.tsT-tab.on.psy{background:#0d6efd;border-color:#0d6efd;color:#fff}
+.tsT-next{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0}
+.tsT-next .btn{flex:0 1 auto}
+@media(min-width:641px){
+ .tsT-grid th.tsT-n,.tsT-grid td.tsT-n{position:sticky;left:0;z-index:3;width:44px;min-width:44px;text-align:center}
+ .tsT-grid th.tsT-s,.tsT-grid td.tsT-s{position:sticky;left:44px;z-index:3;min-width:170px;text-align:left;box-shadow:3px 0 5px -2px rgba(0,0,0,.18)}
+ .tsT-grid td.tsT-n,.tsT-grid td.tsT-s{background:#fff;font-weight:600}
+ .tsT-grid tbody tr:nth-child(even) td.tsT-n,.tsT-grid tbody tr:nth-child(even) td.tsT-s{background:#f7faf8}
+ .tsT-grid th.tsT-n,.tsT-grid th.tsT-s{background:#1a5f2a}
+ .tsT-grid.psy th.tsT-n,.tsT-grid.psy th.tsT-s{background:#0d6efd}
+}
 /* ===== School Register module ===== */
 .rg-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:10px}
 .rg-act{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px;align-items:center}
@@ -8228,24 +8245,51 @@ async function tsTLoad(c,t,se,list){
   let tr={};
   const r=await supabaseClient.from('term_report_traits').select('student_id,ratings').eq('term_id',String(t)).eq('session_id',String(se)).eq('class_id',String(c));
   if(r.error){$('tsTStatus').innerHTML='<div class="rg-warn bad">'+esc(String(r.error.message||'').match(/term_report_traits|relation|schema cache|does not exist/i)?'Ratings table not found. Run termly_traits_setup.sql once in Supabase > SQL Editor, then refresh this page. ('+r.error.message+')':r.error.message)+'</div>';}
-  else(r.data||[]).forEach(x=>{tr[String(x.student_id)]=x.ratings||{};});
-  const sel=(sid,key,val)=>'<select class="tsT-sel" data-sid="'+esc(sid)+'" data-key="'+key+'" style="width:58px;padding:6px 2px;border:2px solid #e0e0e0;border-radius:8px;font-size:.9rem;text-align:center"><option value=""></option>'+TRAIT_LETTERS.map(l=>'<option value="'+l+'"'+(val===l?' selected':'')+'>'+l+'</option>').join('')+'</select>';
-  const th='style="text-align:center;font-size:.72rem"';
-  $('tsTWrap').innerHTML='<table class="ts-grid"><thead><tr><th rowspan="2">#</th><th rowspan="2" style="text-align:left">Student</th><th colspan="'+TRAITS_AFF.length+'" style="text-align:center;background:#1a5f2a;color:#fff">AFFECTIVE DOMAIN</th><th colspan="'+TRAITS_PSY.length+'" style="text-align:center;background:#0d6efd;color:#fff">PSYCHOMOTOR SKILLS</th></tr><tr>'+
-    TRAITS_AFF.concat(TRAITS_PSY).map(x=>'<th '+th+'>'+x[1]+'</th>').join('')+'</tr></thead><tbody>'+
-    list.map((s,i)=>{const v=tr[String(s.id)]||{};
-      return '<tr data-sid="'+esc(s.id)+'"><td data-label="#">'+(i+1)+'</td><td data-label="Student" style="text-align:left">'+esc(s.name)+'</td>'+
-        TRAITS_AFF.concat(TRAITS_PSY).map(x=>'<td data-label="'+x[1]+'">'+sel(s.id,x[0],v[x[0]])+'</td>').join('')+'</tr>';}).join('')+'</tbody></table>';
+  else(r.data||[]).forEach(x=>{tr[String(x.student_id)]=Object.assign({},x.ratings||{});});
+  /* ratings are kept in memory so nothing is lost when the teacher switches between the two tabs */
+  window._tsT={list:list,ratings:tr,tab:(window._tsT&&window._tsT.tab)||'aff'};
+  list.forEach(s=>{if(!window._tsT.ratings[String(s.id)])window._tsT.ratings[String(s.id)]={};});
+  const w=$('tsTWrap');
+  if(!w._tsTBound){w._tsTBound=true;w.addEventListener('change',function(e){const el=e.target;if(!el||!el.classList||!el.classList.contains('tsT-sel'))return;
+    const st=window._tsT;if(!st)return;const m=st.ratings[el.dataset.sid]||(st.ratings[el.dataset.sid]={});
+    if(el.value)m[el.dataset.key]=el.value;else delete m[el.dataset.key];
+    tsTCount();});}
+  tsTRender();
   $('tsTBox').style.display='block';$('tsTActions').style.display='flex';
 }
+function tsTCount(){
+  const st=window._tsT;if(!st)return;
+  [['aff',TRAITS_AFF],['psy',TRAITS_PSY]].forEach(([k,T])=>{
+    let done=0;st.list.forEach(s=>{const v=st.ratings[String(s.id)]||{};T.forEach(x=>{if(v[x[0]])done++;});});
+    const tot=st.list.length*T.length,el=document.getElementById('tsTCnt_'+k);
+    if(el)el.textContent=done+'/'+tot+' ticked';});
+}
+function tsTRender(){
+  const st=window._tsT;if(!st)return;
+  const k=st.tab==='psy'?'psy':'aff',T=k==='psy'?TRAITS_PSY:TRAITS_AFF,col=k==='psy'?'#0d6efd':'#1a5f2a';
+  const sel=(sid,key,val)=>'<select class="tsT-sel" data-sid="'+esc(sid)+'" data-key="'+key+'" style="width:64px;padding:8px 2px;border:2px solid #e0e0e0;border-radius:8px;font-size:1rem;text-align:center"><option value=""></option>'+TRAIT_LETTERS.map(l=>'<option value="'+l+'"'+(val===l?' selected':'')+'>'+l+'</option>').join('')+'</select>';
+  const th='style="text-align:center;font-size:.72rem;background:'+col+'"';
+  const tabs='<div class="tsT-tabs"><button type="button" class="tsT-tab aff'+(k==='aff'?' on':'')+'" onclick="tsTTab(\'aff\')"><i class="fas fa-heart"></i> Affective Domain <small id="tsTCnt_aff"></small></button>'+
+    '<button type="button" class="tsT-tab psy'+(k==='psy'?' on':'')+'" onclick="tsTTab(\'psy\')"><i class="fas fa-hand-paper"></i> Psychomotor Skills <small id="tsTCnt_psy"></small></button></div>';
+  const nav=k==='aff'?'<div class="tsT-next" style="justify-content:flex-end"><button type="button" class="btn btn-secondary" onclick="tsTTab(\'psy\')">Next: Psychomotor Skills <i class="fas fa-arrow-right"></i></button></div>'
+    :'<div class="tsT-next"><button type="button" class="btn btn-secondary" onclick="tsTTab(\'aff\')"><i class="fas fa-arrow-left"></i> Back: Affective Domain</button></div>';
+  $('tsTWrap').innerHTML=tabs+'<div class="ts-scroll"><table class="ts-grid tsT-grid '+k+'"><thead><tr><th class="tsT-n">#</th><th class="tsT-s">Student</th>'+
+    T.map(x=>'<th '+th+'>'+x[1]+'</th>').join('')+'</tr></thead><tbody>'+
+    st.list.map((s,i)=>{const v=st.ratings[String(s.id)]||{};
+      return '<tr data-sid="'+esc(s.id)+'"><td class="tsT-n" data-label="#">'+(i+1)+'</td><td class="tsT-s" data-label="Student">'+esc(s.name)+'</td>'+
+        T.map(x=>'<td data-label="'+x[1]+'">'+sel(s.id,x[0],v[x[0]])+'</td>').join('')+'</tr>';}).join('')+'</tbody></table></div>'+nav;
+  tsTCount();
+}
+window.tsTTab=function(k){if(!window._tsT)return;window._tsT.tab=k==='psy'?'psy':'aff';tsTRender();
+  const b=$('tsTBox');if(b&&b.scrollIntoView)b.scrollIntoView({behavior:'smooth',block:'start'});};
 window.tsTSave=async function(){
   const c=$('tsCClass').value,t=$('tsCTerm').value,se=$('tsCSession').value;
   if(!c||!t||!se){showToast('Select class, term and session','error');return;}
   if(!cMay(c)){showToast('Only the class teacher can save ratings for this class','error');return;}
   const rows=[],now=new Date().toISOString();
-  document.querySelectorAll('#tsTWrap tr[data-sid]').forEach(tr=>{
-    const ratings={};tr.querySelectorAll('.tsT-sel').forEach(s=>{if(s.value)ratings[s.dataset.key]=s.value;});
-    rows.push({student_id:String(tr.dataset.sid),class_id:String(c),term_id:String(t),session_id:String(se),ratings,updated_by:currentUser.name||String(currentUser.id),updated_at:now});});
+  const st=window._tsT;if(!st)return;
+  st.list.forEach(s=>{const ratings=Object.assign({},st.ratings[String(s.id)]||{});
+    rows.push({student_id:String(s.id),class_id:String(c),term_id:String(t),session_id:String(se),ratings,updated_by:currentUser.name||String(currentUser.id),updated_at:now});});
   if(!rows.length)return;
   for(const part of chunkArray(rows,200)){const {error}=await supabaseClient.from('term_report_traits').upsert(part,{onConflict:'student_id,term_id,session_id'});if(error){showToast(/term_report_traits|relation|schema cache|does not exist/i.test(error.message||'')?'Ratings table not found. Run termly_traits_setup.sql in Supabase first.':error.message,'error');return;}}
   showToast('Ratings saved for '+rows.length+' students');
