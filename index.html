@@ -1692,7 +1692,7 @@ body.ngis-section-mode #adminLoginTab,body.ngis-section-mode #managementLoginTab
 <div class="form-group"><label>Session</label><select id="tsCSession" onchange="tsCLoad()"></select></div>
 </div>
 <div id="tsCNextBox" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 16px">
-<div class="form-group" style="margin:0"><label><i class="fas fa-school"></i> Total days school opened</label><input type="number" id="tsCDaysOpen" min="0" max="366" step="0.5" readonly placeholder="from registers" style="width:150px;background:#f1f3f5;font-weight:700"></div>
+<div class="form-group" style="margin:0"><label><i class="fas fa-school"></i> Total days school opened</label><input type="number" id="tsCDaysOpen" min="0" max="366" step="0.5" inputmode="decimal" placeholder="e.g. 60" style="width:150px;background:#fff;font-weight:700"></div>
 <div class="form-group" style="margin:0"><label><i class="fas fa-calendar-day"></i> Next term begins</label><input type="date" id="tsCNextDate"></div>
 <button class="btn btn-primary" id="tsCNextBtn" onclick="tsCSaveNext()"><i class="fas fa-save"></i> Save Days &amp; Date</button>
 <span id="tsCNextNote" style="font-size:.78rem;color:#888"></span>
@@ -8201,6 +8201,7 @@ function tsCFill(){
     $('tsCClass').innerHTML=opts(classes.filter(c=>own.has(String(c.id))),'-- Choose Class --',c=>c.name);
     if(own.size===1)$('tsCClass').value=[...own][0];}
   $('tsCNextDate').disabled=!isAdmin();$('tsCNextBtn').style.display=isAdmin()?'':'none';
+  {const d0=$('tsCDaysOpen');if(isAdmin()){d0.readOnly=false;d0.disabled=false;d0.style.background='#fff';d0.placeholder='e.g. 60';}else{d0.readOnly=true;d0.style.background='#f1f3f5';d0.placeholder='set by administrator';}}
   $('tsCNextNote').textContent=isAdmin()?'The date appears on every termly report card for the chosen term and session.':'Set by the administrator.';
   tsCLoad();
 }
@@ -8208,7 +8209,7 @@ window.tsCLoad=async function(){
   const c=$('tsCClass').value,t=$('tsCTerm').value,se=$('tsCSession').value;
   $('tsCStatus').innerHTML='';$('tsCActions').style.display='none';
   if($('tsTBox')){$('tsTBox').style.display='none';$('tsTWrap').innerHTML='';$('tsTStatus').innerHTML='';$('tsTActions').style.display='none';}
-  if(!t||!se){$('tsCWrap').innerHTML='<div class="empty-state">Choose a term and session.</div>';$('tsCNextDate').value='';$('tsCDaysOpen').value='';return;}
+  if(!t||!se){$('tsCWrap').innerHTML='<div class="empty-state">Choose a term and session.</div>';$('tsCNextDate').value='';$('tsCDaysOpen').value='';if(isAdmin()){$('tsCDaysOpen').readOnly=false;$('tsCDaysOpen').style.background='#fff';}return;}
   try{const r=await supabaseClient.from('term_report_settings').select('next_term_begins').eq('term_id',String(t)).eq('session_id',String(se)).maybeSingle();
     $('tsCNextDate').value=(!r.error&&r.data&&r.data.next_term_begins)?String(r.data.next_term_begins).slice(0,10):'';
     if(r.error&&!/no rows|PGRST116/i.test(r.error.message))$('tsCStatus').innerHTML='<div class="rg-warn bad">'+esc(cMissing(r.error))+'</div>';}catch(e){}
@@ -8318,7 +8319,7 @@ window.tsCSave=async function(){
 window.tsCSaveNext=async function(){
   if(!isAdmin()){showToast('Only the administrator can change these','error');return;}
   const t=$('tsCTerm').value,se=$('tsCSession').value,d=$('tsCNextDate').value;
-  if(!t||!se){showToast('Select term and session first','error');return;}
+  if(!t||!se){showToast('Choose the Term and Session first, then save','error');return;}
   const {error}=await supabaseClient.from('term_report_settings').upsert({term_id:String(t),session_id:String(se),next_term_begins:d||null,updated_by:currentUser.name||String(currentUser.id),updated_at:new Date().toISOString()},{onConflict:'term_id,session_id'});
   if(error){showToast(cMissing(error),'error');return;}
   const raw=$('tsCDaysOpen').value.trim(),dv=raw===''?null:Number(raw);
