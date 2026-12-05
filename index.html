@@ -1479,7 +1479,7 @@ body.ngis-section-mode #adminLoginTab,body.ngis-section-mode #managementLoginTab
 <button class="btn btn-success btn-sm" onclick="regExcel('regGrid','Weekly_Register')"><i class="fas fa-file-excel"></i> Excel</button>
 <button class="btn btn-sm" style="background:#eee" onclick="regRefresh()"><i class="fas fa-sync"></i> Refresh</button>
 <button class="btn btn-sm btn-accent" onclick="showSection('regGender',null)"><i class="fas fa-venus-mars"></i> Set Genders</button>
-<button class="btn btn-sm" style="background:#fff4d6;color:#8a5a00;border:1px solid #f0d48a" onclick="regHolToggle()"><i class="fas fa-umbrella-beach"></i> Holidays &amp; Breaks</button>
+<button id="regHolBtn" class="btn btn-sm" style="display:none;background:#fff4d6;color:#8a5a00;border:1px solid #f0d48a" onclick="regHolToggle()"><i class="fas fa-umbrella-beach"></i> Holidays &amp; Breaks</button>
 </div>
 <div id="regHolPanel" class="hidden" style="background:#fffaf0;border:1px solid #f0d48a;border-radius:10px;padding:12px;margin-bottom:14px"><h4 style="margin:0 0 4px;color:#8a5a00"><i class="fas fa-umbrella-beach"></i> Public holidays, mid-term break &amp; other no-school days</h4><div style="font-size:.8rem;color:#666">Days listed here are closed automatically on every class register and left out of sessions opened and attendance %.</div><div id="regHolBody"></div></div>
 <div class="rg-legend"><span><b style="background:#27ae60">P</b>Present</span><span><b style="background:#e74c3c">A</b>Absent</span><span><b style="background:#f39c12">L</b>Late (counts present)</span><span><b style="background:#3498db">E</b>Excused (counts absent)</span><span>Tap a box to cycle &middot; AM/PM = two sessions a day &middot; <i class="fas fa-ban"></i> = no-school day &middot; shaded days with a name = school-wide holiday / mid-term break</span></div>
@@ -8753,6 +8753,7 @@ async function loadHol(force){
   catch(e){st.holLocal=true;try{const m=JSON.parse(localStorage.getItem(HK)||'[]');st.hol=new Map(m.map(r=>[S(r.day),r]));}catch(x){st.hol=new Map();}}
   st.holLoaded=true;
 }
+function holAdmin(){const n=document.getElementById('adminNav');return !!currentUser&&currentUser.role==='admin'&&!!n&&!n.classList.contains('hidden');}
 const pad2=n=>String(n).padStart(2,'0');
 const isoD=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
 function wIso(w,i){if(!w||!w.start_date)return'';const d=new Date(w.start_date+'T00:00:00');if(isNaN(d))return'';const dw=d.getDay();d.setDate(d.getDate()+(dw===0?1:dw===6?2:1-dw)+i);return isoD(d);}
@@ -8762,12 +8763,14 @@ const holAt=(w,i)=>{const k=wIso(w,i);return k?st.hol.get(k)||null:null;};
 /* effective closed-days string: manual no-school ticks OR a school-wide holiday on that date */
 function effClosed(closed,w){const c=S(closed||'00000').padEnd(5,'0').split('');for(let i=0;i<5;i++)if(holAt(w,i))c[i]='1';return c.join('');}
 async function holSave(rows){ // rows: [{day,label,kind}]
+  if(!holAdmin()){showToast('Only the administrator can change holidays and breaks','error');return;}
   rows.forEach(r=>st.hol.set(r.day,r));holMirror();
   if(st.holLocal)return;
   try{for(const part of chunkArray(rows.map(r=>({...r,created_by:currentUser.name})),200)){const{error}=await supabaseClient.from('register_holidays').upsert(part,{onConflict:'day'});if(error)throw error;}}
   catch(e){st.holLocal=true;showToast('Holiday table missing - saved on this device only. Run the SQL shown in the panel.','error');}
 }
 async function holDelete(days){
+  if(!holAdmin()){showToast('Only the administrator can change holidays and breaks','error');return;}
   days.forEach(d=>st.hol.delete(d));holMirror();
   if(st.holLocal)return;
   try{const{error}=await supabaseClient.from('register_holidays').delete().in('day',days);if(error)throw error;}
@@ -8786,14 +8789,14 @@ function standardHolidays(y){
 function rangeDays(a,b){const out=[];let d=new Date(a+'T00:00:00'),e=new Date((b||a)+'T00:00:00');if(isNaN(d)||isNaN(e)||e<d)return out;for(;d<=e&&out.length<120;d=addDays(d,1))if(d.getDay()>=1&&d.getDay()<=5)out.push(isoD(d));return out;}
 const fmtD=iso=>{const d=new Date(iso+'T00:00:00');return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});};
 function holRefresh(){try{if(typeof _openCache==='object')Object.keys(_openCache).forEach(k=>delete _openCache[k]);}catch(e){}regRender();holRender();}
-window.regHolToggle=async function(){const p=$('regHolPanel');if(!p)return;p.classList.toggle('hidden');if(!p.classList.contains('hidden')){await loadHol(true);holRender();}};
+window.regHolToggle=async function(){const p=$('regHolPanel');if(!p)return;if(!holAdmin()){p.classList.add('hidden');showToast('Only the administrator can change holidays and breaks','error');return;}p.classList.toggle('hidden');if(!p.classList.contains('hidden')){await loadHol(true);holRender();}};
 function holRender(){
   const p=$('regHolBody');if(!p)return;
   const list=[...st.hol.values()].sort((a,b)=>a.day.localeCompare(b.day));
   const y=new Date().getFullYear();
   let h='';
   if(st.holLocal)h+='<div class="rg-warn bad"><b>Holiday table not found.</b> Holidays are kept on this device only until you run this SQL in Supabase (SQL Editor), then tap Refresh:<pre style="white-space:pre-wrap;font-size:.72rem;background:#fff;padding:8px;border-radius:6px;margin:6px 0">'+esc(HOL_SQL)+'</pre><button class="btn btn-sm btn-secondary" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.querySelector(\'#regHolBody pre\').textContent);showToast(\'SQL copied\')">Copy SQL</button></div>';
-  if(isAdmin()){
+  if(holAdmin()){
     h+='<div class="rg-bar" style="margin-top:8px"><div class="form-group"><label>Type</label><select id="holKind"><option value="holiday">Public holiday</option><option value="midterm">Mid-term break</option><option value="other">Other no-school day</option></select></div>'+
        '<div class="form-group"><label>Name / reason</label><input id="holLabel" type="text" placeholder="e.g. Mid-term break"></div>'+
        '<div class="form-group"><label>From</label><input id="holFrom" type="date"></div>'+
@@ -8806,37 +8809,37 @@ function holRender(){
   }
   const G=holGroups(list);window._holG=G;
   const wl=sortWeeks(weeks).filter(w=>w.start_date),wopt='<option value="">Move to week...</option>'+wl.map(w=>'<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>').join('');
-  h+=G.length?'<div class="rg-tw"><table class="rgs"><thead><tr><th>Date(s)</th><th>Week</th><th>Type</th><th>Name</th>'+(isAdmin()?'<th>Change</th>':'')+'</tr></thead><tbody>'+G.map((g,i)=>{
+  h+=G.length?'<div class="rg-tw"><table class="rgs"><thead><tr><th>Date(s)</th><th>Week</th><th>Type</th><th>Name</th>'+(holAdmin()?'<th>Change</th>':'')+'</tr></thead><tbody>'+G.map((g,i)=>{
     const d1=g.days[0],d2=g.days[g.days.length-1],wk=wl.filter(w=>[0,1,2,3,4].some(k=>g.days.indexOf(wIso(w,k))>=0));
     return '<tr><td>'+esc(fmtD(d1))+(d1===d2?'':' &ndash; '+esc(fmtD(d2))+' ('+g.days.length+' days)')+'</td><td>'+(wk.length?wk.map(w=>esc(w.name)).join(', '):'&ndash;')+'</td><td>'+esc(KIND[g.kind]||g.kind)+'</td><td>'+esc(g.label)+'</td>'+
-      (isAdmin()?'<td style="white-space:nowrap">'+(wk.length===1?'<select id="holMv'+i+'" style="padding:5px;border:1px solid #ccc;border-radius:6px;max-width:130px">'+wopt+'</select> <button class="btn btn-sm btn-primary" onclick="regHolMove('+i+')">Move</button> ':'')+'<button class="btn btn-sm btn-danger" onclick="regHolDelRange('+i+')"><i class="fas fa-trash"></i> Remove'+(g.days.length>1?' all '+g.days.length+' days':'')+'</button></td>':'')+'</tr>';}).join('')+'</tbody></table></div>':'<div class="empty-state" style="padding:16px">No holidays or breaks added yet.</div>';
+      (holAdmin()?'<td style="white-space:nowrap">'+(wk.length===1?'<select id="holMv'+i+'" style="padding:5px;border:1px solid #ccc;border-radius:6px;max-width:130px">'+wopt+'</select> <button class="btn btn-sm btn-primary" onclick="regHolMove('+i+')">Move</button> ':'')+'<button class="btn btn-sm btn-danger" onclick="regHolDelRange('+i+')"><i class="fas fa-trash"></i> Remove'+(g.days.length>1?' all '+g.days.length+' days':'')+'</button></td>':'')+'</tr>';}).join('')+'</tbody></table></div>':'<div class="empty-state" style="padding:16px">No holidays or breaks added yet.</div>';
   p.innerHTML=h;
 }
 function holGroups(list){const g=[];const nextWd=d=>{let x=addDays(new Date(d+'T00:00:00'),1);while(x.getDay()===0||x.getDay()===6)x=addDays(x,1);return isoD(x);};
   list.forEach(r=>{const l=g[g.length-1];if(l&&l.kind===r.kind&&l.label===r.label&&nextWd(l.days[l.days.length-1])===r.day)l.days.push(r.day);else g.push({kind:r.kind,label:r.label,days:[r.day]});});return g;}
-window.regHolDelRange=async function(i){if(!isAdmin())return;const g=(window._holG||[])[i];if(!g)return;if(!confirm('Remove "'+g.label+'" ('+g.days.length+' day'+(g.days.length>1?'s':'')+')? The register for those dates will open again.'))return;await holDelete(g.days);showToast('Removed - register days re-opened');holRefresh();};
-window.regHolMove=async function(i){if(!isAdmin())return;const g=(window._holG||[])[i],sel=$('holMv'+i);if(!g||!sel||!sel.value){showToast('Choose the week to move it to','error');return;}
+window.regHolDelRange=async function(i){if(!holAdmin())return;const g=(window._holG||[])[i];if(!g)return;if(!confirm('Remove "'+g.label+'" ('+g.days.length+' day'+(g.days.length>1?'s':'')+')? The register for those dates will open again.'))return;await holDelete(g.days);showToast('Removed - register days re-opened');holRefresh();};
+window.regHolMove=async function(i){if(!holAdmin())return;const g=(window._holG||[])[i],sel=$('holMv'+i);if(!g||!sel||!sel.value){showToast('Choose the week to move it to','error');return;}
   const nw=weeks.find(w=>sameId(w.id,sel.value)),ow=weeks.find(w=>[0,1,2,3,4].some(k=>g.days.indexOf(wIso(w,k))>=0));if(!nw||!ow){showToast('Week not found','error');return;}
   const rows=[],old=[];g.days.forEach(d=>{const k=[0,1,2,3,4].find(k=>wIso(ow,k)===d);const nd=k==null?'':wIso(nw,k);if(nd){rows.push({day:nd,label:g.label,kind:g.kind});}old.push(d);});
   if(!rows.length){showToast('That week has no dates set','error');return;}
   if(!confirm('Move "'+g.label+'" from '+ow.name+' to '+nw.name+'?\n'+ow.name+' will open again and '+nw.name+' will be closed.'))return;
   await holDelete(old.filter(d=>!rows.some(r=>r.day===d)));await holSave(rows);showToast('Moved to '+nw.name);holRefresh();};
-window.regHolWeek=async function(){if(!isAdmin())return;const wid=$('holWeek').value;if(!wid){showToast('Choose a week','error');return;}const w=weeks.find(x=>sameId(x.id,wid));
+window.regHolWeek=async function(){if(!holAdmin())return;const wid=$('holWeek').value;if(!wid){showToast('Choose a week','error');return;}const w=weeks.find(x=>sameId(x.id,wid));
   const kind=$('holKind').value,label=$('holLabel').value.trim()||(kind==='midterm'?'Mid-term break':KIND[kind]);
   const days=[0,1,2,3,4].map(k=>wIso(w,k)).filter(Boolean);if(!days.length){showToast('That week has no start date','error');return;}
   await holSave(days.map(day=>({day,label,kind})));showToast(w.name+' set as '+label);holRefresh();};
 window.regHolAdd=async function(){
-  if(!isAdmin())return;const kind=$('holKind').value,label=$('holLabel').value.trim()||KIND[kind],from=$('holFrom').value,to=$('holTo').value||from;
+  if(!holAdmin())return;const kind=$('holKind').value,label=$('holLabel').value.trim()||KIND[kind],from=$('holFrom').value,to=$('holTo').value||from;
   if(!from){showToast('Pick a date','error');return;}
   const days=rangeDays(from,to);if(!days.length){showToast('No school days (Mon-Fri) in that range','error');return;}
   await holSave(days.map(day=>({day,label,kind})));showToast(days.length+' day(s) added to the register');$('holFrom').value='';$('holTo').value='';holRefresh();
 };
 window.regHolStd=async function(){
-  if(!isAdmin())return;const y=+$('holYear').value;if(!(y>=2000&&y<=2100)){showToast('Enter a valid year','error');return;}
+  if(!holAdmin())return;const y=+$('holYear').value;if(!(y>=2000&&y<=2100)){showToast('Enter a valid year','error');return;}
   const rows=standardHolidays(y).filter(r=>!st.hol.has(r.day));if(!rows.length){showToast('Those holidays are already added');return;}
   await holSave(rows);showToast(rows.length+' public holiday(s) added for '+y);holRefresh();
 };
-window.regHolDel=async function(day){if(!isAdmin())return;if(!confirm('Remove this day? The register for that date will open again.'))return;await holDelete([day]);holRefresh();};
+window.regHolDel=async function(day){if(!holAdmin())return;if(!confirm('Remove this day? The register for that date will open again.'))return;await holDelete([day]);holRefresh();};
 
 /* ---------- AUTO CALCULATION: week ---------- */
 function calcWeek(cid,wid){
@@ -8863,6 +8866,7 @@ function calcTermClass(cid,ws){
 /* ---------- MARKING PAGE ---------- */
 async function initMark(){
   await load();banner('regBanner');
+  {const hb=$('regHolBtn'),hp=$('regHolPanel'),ok=holAdmin();if(hb)hb.style.display=ok?'':'none';if(hp&&!ok)hp.classList.add('hidden');}
   const cs=isAdmin()?myClasses():ownClasses(),sel=$('regClass'),old=sel.value;
   sel.innerHTML=cs.length?cs.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+(ownScope(c.id)?'':' (view only)')+'</option>').join(''):'<option value="">-- No class assigned to you --</option>';
   if(old&&cs.some(c=>sameId(c.id,old)))sel.value=old;
