@@ -647,6 +647,10 @@ tr:last-child td{border-bottom:none}
 /* ===== School Register module ===== */
 .rg-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:10px}
 .rg-act{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px;align-items:center}
+.rg-wkstat{margin:4px 0 8px;font-size:.88rem;font-weight:600}.rg-wkstat .ok{color:#1a7a35}.rg-wkstat .pend{color:#b9770e}
+.rg-savebtn{font-weight:700}
+.rg-stick{position:sticky;bottom:0;z-index:20;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;background:#fff;border-top:2px solid #1a5f2a;padding:10px 12px;margin-top:12px;box-shadow:0 -4px 12px rgba(0,0,0,.12)}
+.rg-stick span{flex:1 1 220px;font-size:.8rem;color:#444}
 .rg-status{font-size:.8rem;font-weight:600;color:#777}.rg-status.err{color:#c0392b}.rg-status.ok{color:#27ae60}
 .rg-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.78rem;color:#555;margin-bottom:10px}
 .rg-legend b{display:inline-block;min-width:22px;text-align:center;border-radius:5px;padding:1px 5px;margin-right:4px;color:#fff}
@@ -1466,7 +1470,9 @@ body.ngis-section-mode #adminLoginTab,body.ngis-section-mode #managementLoginTab
 <div class="form-group"><label>Term</label><select id="regTermSel" onchange="regFillWeeks()"></select></div>
 <div class="form-group"><label>Week</label><select id="regWeek" onchange="regRender()"></select></div>
 </div>
+<div id="regWeekStatus" class="rg-wkstat"></div>
 <div class="rg-act">
+<button class="btn btn-success btn-sm rg-savebtn" onclick="regSaveNow()"><i class="fas fa-save"></i> Save Week Register</button>
 <button class="btn btn-primary btn-sm" onclick="regMarkAllWeek()"><i class="fas fa-check-double"></i> Mark All Present</button>
 <button class="btn btn-accent btn-sm" onclick="regSign()"><i class="fas fa-signature"></i> Sign &amp; Submit Week</button>
 <button class="btn btn-secondary btn-sm" onclick="regPrint('regGrid','Weekly Attendance Register')"><i class="fas fa-print"></i> Print</button>
@@ -1478,6 +1484,9 @@ body.ngis-section-mode #adminLoginTab,body.ngis-section-mode #managementLoginTab
 <div id="regHolPanel" class="hidden" style="background:#fffaf0;border:1px solid #f0d48a;border-radius:10px;padding:12px;margin-bottom:14px"><h4 style="margin:0 0 4px;color:#8a5a00"><i class="fas fa-umbrella-beach"></i> Public holidays, mid-term break &amp; other no-school days</h4><div style="font-size:.8rem;color:#666">Days listed here are closed automatically on every class register and left out of sessions opened and attendance %.</div><div id="regHolBody"></div></div>
 <div class="rg-legend"><span><b style="background:#27ae60">P</b>Present</span><span><b style="background:#e74c3c">A</b>Absent</span><span><b style="background:#f39c12">L</b>Late (counts present)</span><span><b style="background:#3498db">E</b>Excused (counts absent)</span><span>Tap a box to cycle &middot; AM/PM = two sessions a day &middot; <i class="fas fa-ban"></i> = no-school day &middot; shaded days with a name = school-wide holiday / mid-term break</span></div>
 <div id="regGrid"></div>
+<div class="rg-stick"><span>Marks save automatically. Tap <b>Save Week</b> to confirm, then <b>Submit Week</b> when Friday is marked.</span>
+<button class="btn btn-success" onclick="regSaveNow()"><i class="fas fa-save"></i> Save Week</button>
+<button class="btn btn-accent" onclick="regSign()"><i class="fas fa-paper-plane"></i> Submit Week</button></div>
 </div></div>
 
 <!-- ===== Management Portal sections ===== -->
@@ -1591,17 +1600,23 @@ body.ngis-section-mode #adminLoginTab,body.ngis-section-mode #managementLoginTab
 <div id="regTerm" class="section hidden"><div class="card">
 <div class="card-header"><h3><i class="fas fa-chart-line"></i> Termly / Session Register Summary</h3></div>
 <div id="regTBanner"></div>
+<div id="regTStatus" class="rg-wkstat"></div>
 <div class="rg-bar">
 <div class="form-group"><label>Class</label><select id="regTClass" onchange="regTRender()"></select></div>
 <div class="form-group"><label>Session</label><select id="regTSession" onchange="regTFill()"></select></div>
 <div class="form-group"><label>Term</label><select id="regTTerm" onchange="regTRender()"></select></div>
 </div>
 <div class="rg-act">
+<button class="btn btn-success btn-sm rg-savebtn" onclick="regTSave()"><i class="fas fa-save"></i> Save Term Register</button>
+<button class="btn btn-accent btn-sm" onclick="regTSign()"><i class="fas fa-signature"></i> Submit Term Register</button>
 <button class="btn btn-secondary btn-sm" onclick="regPrint('regTOut','Termly Attendance Summary')"><i class="fas fa-print"></i> Print</button>
 <button class="btn btn-success btn-sm" onclick="regExcel('regTOut','Termly_Register')"><i class="fas fa-file-excel"></i> Excel</button>
 <button class="btn btn-primary btn-sm" onclick="regExportJson()"><i class="fas fa-download"></i> JSON Backup</button>
 </div>
 <div id="regTOut"></div>
+<div class="rg-stick"><span>Choose your class and <b>one term</b>, check the weekly totals, then <b>Save</b> and <b>Submit Term Register</b>.</span>
+<button class="btn btn-success" onclick="regTSave()"><i class="fas fa-save"></i> Save Term</button>
+<button class="btn btn-accent" onclick="regTSign()"><i class="fas fa-paper-plane"></i> Submit Term Register</button></div>
 </div></div>
 
 <div id="regBackup" class="section hidden"><div class="card">
@@ -3140,7 +3155,7 @@ async function ngisRefreshOwnClassTeacherAssignments(){
  try{if(window.ngisFilterTeacherClassSelects)window.ngisFilterTeacherClassSelects();}catch(e){console.warn(e);}
 }
 function ngisHasClassTeacherAssignment(){
- return !!(currentUser?.role==='teacher' && (classTeachers||[]).some(x=>String(x.teacher_id)===String(currentUser.id)));
+ return !!(currentUser?.role==='teacher' && ((classTeachers||[]).some(x=>String(x.teacher_id)===String(currentUser.id))||ngisHasDesignatedClass()));
 }
 function ngisTeacherMenuRestricted(sectionId){
  return new Set(['parentFeedback','adminTeacherFeedback','teacherAdminFeedback','tsReports']).has(sectionId);
@@ -8673,7 +8688,7 @@ const key=(a,b)=>S(a)+'|'+S(b);
 const norm=s=>S(s).trim().toLowerCase().replace(/\s+/g,' ');
 const cName=id=>(classes.find(c=>sameId(c.id,id))||{}).name||'';
 const wObj=id=>weeks.find(w=>sameId(w.id,id));
-const ownClasses=()=>isAdmin()?classes:classes.filter(c=>classTeachers.some(ct=>sameId(ct.teacher_id,currentUser.id)&&sameId(ct.class_id,c.id)));
+const ownClasses=()=>isAdmin()?classes:classes.filter(c=>classTeachers.some(ct=>sameId(ct.teacher_id,currentUser.id)&&sameId(ct.class_id,c.id))||(c.class_teacher_id!=null&&String(c.class_teacher_id)===String(currentUser.id)));
 const deptClasses=()=>{const ids=(window.hodClassIds?window.hodClassIds():[]);return ids.length?classes.filter(c=>ids.some(i=>sameId(i,c.id))):[];};
 const myClasses=()=>{const own=ownClasses();return isAdmin()?own:own.concat(deptClasses().filter(c=>!own.some(o=>sameId(o.id,c.id))));};
 const canEditClass=(cid,meta)=>isAdmin()||(ownClasses().some(c=>sameId(c.id,cid))&&!(meta&&meta.locked));
@@ -8878,8 +8893,9 @@ window.regRender=function(){
   h+='</tbody><tfoot id="regFoot"></tfoot></table></div><div id="regSum"></div>';
   box.innerHTML=h;regCalc();
 };
+function updateBar(){const cid=$('regClass').value,wid=$('regWeek').value,e=$('regWeekStatus');if(!e)return;if(!cid||!wid){e.innerHTML='';return;}const m=getMeta(cid,wid),c=calcWeek(cid,wid);e.innerHTML=(m.signed_by?'<span class="ok">&#10004; Submitted by '+esc(m.signed_by)+' on '+esc(S(m.signed_at).slice(0,10))+(m.locked?' (locked)':'')+'</span>':'<span class="pend">&#9679; Not yet submitted</span>')+' &middot; '+c.opened+' of 10 sessions marked';}
 function regCalc(){
-  const cid=$('regClass').value,wid=$('regWeek').value;if(!cid||!wid||(!$('regFoot')&&!$('rgmStat')&&!$('regSum')))return;
+  const cid=$('regClass').value,wid=$('regWeek').value;if(!cid||!wid||(!$('regFoot')&&!$('rgmStat')&&!$('regSum')))return;try{updateBar();}catch(e){}
   const c=calcWeek(cid,wid),meta=getMeta(cid,wid),cz=effClosed(meta.closed,wObj(wid));
   if($('rgmStat')){const d=st.mDay||0,a=c.half[d*2],b=c.half[d*2+1],pr=h=>h.B+h.G+h.U;
     $('rgmStat').innerHTML='<span><b>AM</b> <i class="pcg">'+pr(a)+'</i> present · <i class="pcr">'+a.abs+'</i> absent</span><span><b>PM</b> <i class="pcg">'+pr(b)+'</i> present · <i class="pcr">'+b.abs+'</i> absent</span>';}
@@ -8915,8 +8931,19 @@ window.regMarkAllWeek=function(){const cid=$('regClass').value,wid=$('regWeek').
   classStudents(cid).forEach(s=>{const m=marksOf(s.id,wid);for(let i=0;i<10;i++)if(m[i]==='-'&&effClosed(meta.closed,wObj(wid))[i>>1]!=='1')setMark(s.id,cid,wid,i,'P');});regRender();};
 window.regSign=function(){const cid=$('regClass').value,wid=$('regWeek').value;if(!cid||!wid)return;const meta=getMeta(cid,wid);if(!canEditClass(cid,meta)){showToast('You cannot sign this week','error');return;}
   if(!confirm('Sign and submit this week? The register will be locked (only admin can unlock).'))return;
-  saveMeta({...meta,signed_by:currentUser.name,signed_at:new Date().toISOString(),locked:true});regRender();showToast('Week signed and submitted');};
+  saveMeta({...meta,signed_by:currentUser.name,signed_at:new Date().toISOString(),locked:true});regRender();flush().then(function(){showToast(st.local?'Week signed (saved on this device only)':'Week signed and submitted \u2713');});};
 window.regUnlock=function(){const cid=$('regClass').value,wid=$('regWeek').value;saveMeta({...getMeta(cid,wid),locked:false});regRender();};
+window.regSaveNow=async function(){const cid=$('regClass').value,wid=$('regWeek').value;if(!cid||!wid){showToast('Choose a class and a week first','error');return;}await flush();updateBar();if(pend.att.size||pend.meta.size||pend.gen.size){showToast('Save failed - check your network and tap Save again','error');return;}showToast(st.local?'Saved on this device only (register tables not set up yet)':'Week register saved \u2713');};
+/* ---------- TERMLY save / submit (stored in register_week_meta with week_id 'TERM|term|session') ---------- */
+const tKey=()=>{const tid=$('regTTerm').value;if(!tid)return'';const t=terms.find(x=>sameId(x.id,tid))||{},sid=$('regTSession').value||t.session_id||'';return'TERM|'+S(tid)+'|'+S(sid);};
+window.updateTBar=function(){const e=$('regTStatus');if(!e)return;const cid=$('regTClass').value,k=tKey();if(!cid){e.innerHTML='';return;}if(!k){e.innerHTML='<span class="pend">&#9679; Choose one term to save or submit its register</span>';return;}const m=getMeta(cid,k);e.innerHTML=m.signed_by?'<span class="ok">&#10004; Term register submitted by '+esc(m.signed_by)+' on '+esc(S(m.signed_at).slice(0,10))+(m.locked?' (locked)':'')+'</span>'+(isAdmin()&&m.locked?' <button class="btn btn-sm btn-danger" onclick="regTUnlock()">Unlock term</button>':''):'<span class="pend">&#9679; Term register not yet submitted</span>';};
+window.regTSave=async function(){const cid=$('regTClass').value;if(!cid){showToast('Choose your class first','error');return;}if(!tKey()){showToast('Choose one term first','error');return;}await flush();updateTBar();if(pend.att.size||pend.meta.size||pend.gen.size){showToast('Save failed - check your network and tap Save again','error');return;}showToast(st.local?'Saved on this device only (register tables not set up yet)':'Term register saved \u2713');};
+window.regTSign=async function(){const cid=$('regTClass').value,k=tKey();if(!cid){showToast('Choose your class first','error');return;}if(!k){showToast('Choose one term first','error');return;}const meta=getMeta(cid,k);if(!canEditClass(cid,meta)){showToast(meta.locked?'This term register is already submitted (only admin can unlock)':'You cannot submit this class','error');return;}
+  const tid=$('regTTerm').value,ws=sortWeeks(weeks).filter(w=>sameId(w.term_id,tid)),per=ws.filter(w=>calcWeek(cid,w.id).opened>0),open=per.filter(w=>!getMeta(cid,w.id).locked).length;
+  if(!per.length){showToast('No attendance has been marked for this term yet','error');return;}
+  if(!confirm((open?open+' of '+per.length+' marked week(s) have not been submitted yet.\n\n':'')+'Submit the TERM register for '+cName(cid)+'? It will be locked (only admin can unlock).'))return;
+  saveMeta({...meta,closed:'00000',signed_by:currentUser.name,signed_at:new Date().toISOString(),locked:true});await flush();regTRender();showToast(st.local?'Term register signed (saved on this device only)':'Term register submitted \u2713');};
+window.regTUnlock=async function(){const cid=$('regTClass').value,k=tKey();if(!cid||!k)return;saveMeta({...getMeta(cid,k),locked:false});await flush();regTRender();};
 window.regRefresh=async function(){await flush();st.loaded=false;await load(true);banner('regBanner');regRender();showToast('Register refreshed');};
 
 /* ---------- TERMLY PAGE ---------- */
@@ -8934,7 +8961,7 @@ window.regTFill=function(){const sid=$('regTSession').value,sel=$('regTTerm'),ol
 function termWeeks(){const sid=$('regTSession').value,tid=$('regTTerm').value;let l=sortWeeks(weeks);
   if(tid){const f=l.filter(w=>sameId(w.term_id,tid));if(f.length)l=f;}else if(sid){const f=l.filter(w=>sameId(w.session_id,sid));if(f.length)l=f;}return l;}
 window.regTRender=function(){
-  const cid=$('regTClass').value,ws=termWeeks(),out=$('regTOut');if(!out)return;
+  const cid=$('regTClass').value,ws=termWeeks(),out=$('regTOut');if(!out)return;try{updateTBar();}catch(e){}
   if(!cid){ // school-wide summary
     if(!isAdmin()){out.innerHTML='<div class="empty-state">Choose a class.</div>';return;}
     let h='<div class="rg-tw"><table class="rgs"><thead><tr><th>#</th><th>Class</th><th>On roll</th><th>Boys</th><th>Girls</th><th>Sessions Opened</th><th>Present</th><th>Absent</th><th>Average %</th><th>Boys %</th><th>Girls %</th><th>Weeks Signed</th></tr></thead><tbody>';
@@ -8998,7 +9025,7 @@ function mapper(ref){
 function planFromJson(j){
   const t=j.tables||{},M=mapper(j.reference),p={att:[],meta:[],gen:[],skip:0};
   (t[T.att]||[]).forEach(r=>{const s=M.student(r.student_id),w=M.week(r.week_id);if(!s||!w||!r.marks){p.skip++;return;}p.att.push({s,w,marks:[...S(r.marks).padEnd(10,'-').slice(0,10)].map(c=>'PALE'.includes(c)?c:'-').join(''),by:r.marked_by});});
-  (t[T.meta]||[]).forEach(r=>{const c=M.cls(r.class_id),w=M.week(r.week_id);if(!c||!w){p.skip++;return;}p.meta.push({...r,class_id:S(c.id),week_id:S(w.id)});});
+  (t[T.meta]||[]).forEach(r=>{const c=M.cls(r.class_id);if(c&&S(r.week_id).indexOf('TERM|')===0){p.meta.push({...r,class_id:S(c.id)});return;}const w=M.week(r.week_id);if(!c||!w){p.skip++;return;}p.meta.push({...r,class_id:S(c.id),week_id:S(w.id)});});
   (t[T.stu]||[]).forEach(r=>{const s=M.student(r.student_id);if(s&&r.gender)p.gen.push([S(s.id),r.gender]);else p.skip++;});
   return p;}
 function planFromCsv(text){
