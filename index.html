@@ -8800,12 +8800,31 @@ function holRender(){
        '<div class="form-group"><label>To (optional)</label><input id="holTo" type="date"></div></div>'+
        '<div class="rg-act"><button class="btn btn-primary btn-sm" onclick="regHolAdd()"><i class="fas fa-plus"></i> Add to register</button>'+
        '<span style="font-size:.78rem;color:#666">Saturdays &amp; Sundays in a range are skipped. Applies to every class.</span></div>'+
+       '<div class="rg-act" style="background:#fff;border:1px dashed #f0d48a;border-radius:8px;padding:8px"><b style="font-size:.82rem">Whole week</b><select id="holWeek" style="padding:6px;border:1px solid #ccc;border-radius:6px"><option value="">-- choose week --</option>'+sortWeeks(weeks).filter(w=>w.start_date).map(w=>'<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>').join('')+'</select><button class="btn btn-sm btn-primary" onclick="regHolWeek()"><i class="fas fa-calendar-week"></i> Set whole week (uses Type &amp; Name above)</button></div>'+
        '<div class="rg-act"><b style="font-size:.82rem">Quick add for</b><input id="holYear" type="number" value="'+y+'" style="width:84px;padding:6px;border:1px solid #ccc;border-radius:6px"><button class="btn btn-sm btn-accent" onclick="regHolStd()"><i class="fas fa-flag"></i> Standard Nigerian public holidays</button>'+
        '<span style="font-size:.78rem;color:#666">New Year, Good Friday, Easter Monday, Workers\' Day, Democracy Day, Independence Day, Christmas &amp; Boxing Day. Eid and Mawlid follow moon sighting, so add those yourself once announced.</span></div>';
   }
-  h+=list.length?'<div class="rg-tw"><table class="rgs"><thead><tr><th>Date</th><th>Type</th><th>Name</th>'+(isAdmin()?'<th></th>':'')+'</tr></thead><tbody>'+list.map(r=>'<tr><td>'+esc(fmtD(r.day))+'</td><td>'+esc(KIND[r.kind]||r.kind)+'</td><td>'+esc(r.label)+'</td>'+(isAdmin()?'<td><button class="btn btn-sm btn-danger" onclick="regHolDel(\''+esc(r.day)+'\')"><i class="fas fa-trash"></i></button></td>':'')+'</tr>').join('')+'</tbody></table></div>':'<div class="empty-state" style="padding:16px">No holidays or breaks added yet.</div>';
+  const G=holGroups(list);window._holG=G;
+  const wl=sortWeeks(weeks).filter(w=>w.start_date),wopt='<option value="">Move to week...</option>'+wl.map(w=>'<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>').join('');
+  h+=G.length?'<div class="rg-tw"><table class="rgs"><thead><tr><th>Date(s)</th><th>Week</th><th>Type</th><th>Name</th>'+(isAdmin()?'<th>Change</th>':'')+'</tr></thead><tbody>'+G.map((g,i)=>{
+    const d1=g.days[0],d2=g.days[g.days.length-1],wk=wl.filter(w=>[0,1,2,3,4].some(k=>g.days.indexOf(wIso(w,k))>=0));
+    return '<tr><td>'+esc(fmtD(d1))+(d1===d2?'':' &ndash; '+esc(fmtD(d2))+' ('+g.days.length+' days)')+'</td><td>'+(wk.length?wk.map(w=>esc(w.name)).join(', '):'&ndash;')+'</td><td>'+esc(KIND[g.kind]||g.kind)+'</td><td>'+esc(g.label)+'</td>'+
+      (isAdmin()?'<td style="white-space:nowrap">'+(wk.length===1?'<select id="holMv'+i+'" style="padding:5px;border:1px solid #ccc;border-radius:6px;max-width:130px">'+wopt+'</select> <button class="btn btn-sm btn-primary" onclick="regHolMove('+i+')">Move</button> ':'')+'<button class="btn btn-sm btn-danger" onclick="regHolDelRange('+i+')"><i class="fas fa-trash"></i> Remove'+(g.days.length>1?' all '+g.days.length+' days':'')+'</button></td>':'')+'</tr>';}).join('')+'</tbody></table></div>':'<div class="empty-state" style="padding:16px">No holidays or breaks added yet.</div>';
   p.innerHTML=h;
 }
+function holGroups(list){const g=[];const nextWd=d=>{let x=addDays(new Date(d+'T00:00:00'),1);while(x.getDay()===0||x.getDay()===6)x=addDays(x,1);return isoD(x);};
+  list.forEach(r=>{const l=g[g.length-1];if(l&&l.kind===r.kind&&l.label===r.label&&nextWd(l.days[l.days.length-1])===r.day)l.days.push(r.day);else g.push({kind:r.kind,label:r.label,days:[r.day]});});return g;}
+window.regHolDelRange=async function(i){if(!isAdmin())return;const g=(window._holG||[])[i];if(!g)return;if(!confirm('Remove "'+g.label+'" ('+g.days.length+' day'+(g.days.length>1?'s':'')+')? The register for those dates will open again.'))return;await holDelete(g.days);showToast('Removed - register days re-opened');holRefresh();};
+window.regHolMove=async function(i){if(!isAdmin())return;const g=(window._holG||[])[i],sel=$('holMv'+i);if(!g||!sel||!sel.value){showToast('Choose the week to move it to','error');return;}
+  const nw=weeks.find(w=>sameId(w.id,sel.value)),ow=weeks.find(w=>[0,1,2,3,4].some(k=>g.days.indexOf(wIso(w,k))>=0));if(!nw||!ow){showToast('Week not found','error');return;}
+  const rows=[],old=[];g.days.forEach(d=>{const k=[0,1,2,3,4].find(k=>wIso(ow,k)===d);const nd=k==null?'':wIso(nw,k);if(nd){rows.push({day:nd,label:g.label,kind:g.kind});}old.push(d);});
+  if(!rows.length){showToast('That week has no dates set','error');return;}
+  if(!confirm('Move "'+g.label+'" from '+ow.name+' to '+nw.name+'?\n'+ow.name+' will open again and '+nw.name+' will be closed.'))return;
+  await holDelete(old.filter(d=>!rows.some(r=>r.day===d)));await holSave(rows);showToast('Moved to '+nw.name);holRefresh();};
+window.regHolWeek=async function(){if(!isAdmin())return;const wid=$('holWeek').value;if(!wid){showToast('Choose a week','error');return;}const w=weeks.find(x=>sameId(x.id,wid));
+  const kind=$('holKind').value,label=$('holLabel').value.trim()||(kind==='midterm'?'Mid-term break':KIND[kind]);
+  const days=[0,1,2,3,4].map(k=>wIso(w,k)).filter(Boolean);if(!days.length){showToast('That week has no start date','error');return;}
+  await holSave(days.map(day=>({day,label,kind})));showToast(w.name+' set as '+label);holRefresh();};
 window.regHolAdd=async function(){
   if(!isAdmin())return;const kind=$('holKind').value,label=$('holLabel').value.trim()||KIND[kind],from=$('holFrom').value,to=$('holTo').value||from;
   if(!from){showToast('Pick a date','error');return;}
