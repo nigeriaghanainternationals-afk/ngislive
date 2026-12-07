@@ -43,3 +43,16 @@ Sending by server (Termii / Resend / WhatsApp Cloud API) is optional and describ
 Run `v10_setup.sql` again (safe to repeat): it adds the CBT category columns and the table that keeps submitted forms.
 - CBT (teacher "Submit CBT Questions" and admin "CBT / Online Quiz"): new **CBT category** dropdown: CBT Weekly Assessment (pick a week, score goes to the weekly Test /10 as before), Termly Examination (pick term and session, score goes to the Exam column of the termly report card), JAMB Past Practices (practice only: no report-card score, students can retake). "Publish Results & Exam CBT" has the same three options.
 - Incident & Concern Form (all staff) and Lesson Observation Form (HODs and admin): tap boxes, type text, Submit / Save. Drafts are kept on the device while typing. Saved forms are listed under the form; admin/management see all, teachers and HODs see their own. Print / PDF and Word downloads remain.
+
+## v41: pictures, voice notes, videos and PDFs + two ways to send
+Run `notice_media_setup.sql` once in Supabase > SQL Editor.
+
+**Attach media.** Parent Notifications > Send alert (and the Notice board tab) now has *Attach a picture, voice note, video or PDF* and a *Record voice note* button. Pictures are shrunk automatically. Keep videos/audio under 16 MB (WhatsApp's limit). On the notice board the picture shows, and the voice note / video plays, right on the parent's dashboard.
+Tip: phone recordings (m4a/mp3) are safest. Chrome on Android records .webm, which parents can play on the notice board but WhatsApp may not accept through the automatic sender; attach an m4a/mp3 file instead for WhatsApp.
+
+**Two ways to send (both are on the Prepare recipients screen):**
+1. *Manual, from your own WhatsApp* - green WhatsApp button per parent or **Open next WhatsApp**; you tap Send each time. The message carries a link to the file. The **paperclip** button shares the actual file through your phone's share sheet (choose WhatsApp, then the parent).
+2. **ONE CLICK: send to ALL parents now** - sends to every parent in the list in one go, from the school's WhatsApp Business number (WhatsApp Cloud API). Needs the one-time server setup described above. Deploy the updated function: `supabase functions deploy send-notifications`.
+   - Picture / video / PDF to parents who have not messaged the school in the last 24 hours needs an approved template with a media header: set secret `WA_TEMPLATE_DOC` to its name.
+   - Voice notes are sent as a text message followed by the audio message; the audio part only delivers inside the 24-hour window.
+   - A normal personal WhatsApp cannot be driven automatically by a web page (WhatsApp does not allow it, and unofficial tools risk getting your number banned). That is why option 2 uses the official Business API number.

@@ -1748,7 +1748,7 @@ body.ngis-section-mode #adminLoginTab,body.ngis-section-mode #managementLoginTab
 <div class="form-group ntf-f-fees"><label>Due date (optional)</label><input type="text" id="ntfDue" placeholder="e.g. 15 Dec 2026"></div>
 <div class="form-group ntf-f-fees"><label>Who gets it?</label><select id="ntfFeeWho"><option value="blocked">Students flagged for fees (Fees &amp; Result Access)</option><option value="all">Everyone in the class</option></select></div>
 </div>
-<div class="form-group"><label>Message (you can edit it; {parent} {student} {class} are filled in for each family)</label><textarea id="ntfMsg" rows="5" style="width:100%"></textarea></div>
+<div class="form-group"><label>Message (you can edit it; {parent} {student} {class} are filled in for each family)</label><textarea id="ntfMsg" rows="5" style="width:100%"></textarea></div><div class="form-group"><label><i class="fas fa-paperclip"></i> Attach a picture, voice note, video or PDF (optional)</label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ntfFile" accept="image/*,audio/*,video/*,application/pdf" onchange="ntfMediaPick('s')"><button type="button" class="btn btn-secondary btn-sm" id="ntfRecBtn" onclick="ntfRecToggle('s')"><i class="fas fa-microphone"></i> Record voice note</button></div><div id="ntfFilePrev"></div></div>
 <div style="display:flex;gap:16px;flex-wrap:wrap;margin:6px 0 12px;font-size:.88rem">
 <label><input type="checkbox" id="ntfChWa" checked> WhatsApp</label><label><input type="checkbox" id="ntfChSms" checked> SMS</label><label><input type="checkbox" id="ntfChEmail" checked> Email</label><label><input type="checkbox" id="ntfChBoard"> Also post on the parent notice board</label></div>
 <button class="btn btn-primary" onclick="ntfPrepare()"><i class="fas fa-users"></i> Prepare recipients</button>
@@ -1768,7 +1768,7 @@ body.ngis-section-mode #adminLoginTab,body.ngis-section-mode #managementLoginTab
 <div class="form-group"><label>Class</label><select id="ntfBClass"></select></div>
 <div class="form-group"><label>Hide after (optional)</label><input type="date" id="ntfBExp"></div>
 </div>
-<div class="form-group"><label>Notice</label><textarea id="ntfBBody" rows="4" style="width:100%"></textarea></div>
+<div class="form-group"><label>Notice</label><textarea id="ntfBBody" rows="4" style="width:100%"></textarea></div><div class="form-group"><label><i class="fas fa-paperclip"></i> Attach a picture, voice note, video or PDF (optional)</label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ntfBFile" accept="image/*,audio/*,video/*,application/pdf" onchange="ntfMediaPick('b')"><button type="button" class="btn btn-secondary btn-sm" id="ntfBRecBtn" onclick="ntfRecToggle('b')"><i class="fas fa-microphone"></i> Record voice note</button></div><div id="ntfBFilePrev"></div></div>
 <button class="btn btn-primary" onclick="ntfPostBoard()"><i class="fas fa-thumbtack"></i> Post notice</button>
 <div id="ntfBoardList" style="margin-top:16px"></div>
 </div>
@@ -15047,6 +15047,79 @@ window.showSection=function(id,nav){_sx(id,nav);if(id==='caRecord'){const pt=$('
   var fillTpl=function(t,ctx){return String(t).replace(/\{(\w+)\}/g,function(_,k){return ctx[k]!==undefined?ctx[k]:'{'+k+'}';});};
   var hasParentCols=function(){return (students||[]).some(function(s){return 'parent_phone' in s||'parent_email' in s;});};
 
+  /* ---------- attachments: picture / voice note / video / PDF ---------- */
+  var MEDIA_BUCKET='notice-media';
+  var MED={s:{file:null,url:'',type:'',name:''},b:{file:null,url:'',type:'',name:''}};
+  var IDS={s:{inp:'ntfFile',prev:'ntfFilePrev',rec:'ntfRecBtn'},b:{inp:'ntfBFile',prev:'ntfBFilePrev',rec:'ntfBRecBtn'}};
+  var mediaKind=function(f){var t=(f&&f.type)||'';return t.indexOf('image/')===0?'image':t.indexOf('audio/')===0?'audio':t.indexOf('video/')===0?'video':'document';};
+  var mediaLabel=function(k){return {image:'Picture',audio:'Voice note',video:'Video',document:'Document'}[k]||'File';};
+  function shrinkImage(f){return new Promise(function(res){
+    if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size<700000)return res(f);
+    var img=new Image(),u=URL.createObjectURL(f);
+    img.onload=function(){var sc=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      c.toBlob(function(b){URL.revokeObjectURL(u);if(!b)return res(f);res(new File([b],(f.name||'picture').replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}));},'image/jpeg',.82);};
+    img.onerror=function(){URL.revokeObjectURL(u);res(f);};img.src=u;});}
+  function medPrev(k){
+    var mm=MED[k],p=$(IDS[k].prev);if(!p)return;
+    if(!mm.file){p.innerHTML='';return;}
+    var u=URL.createObjectURL(mm.file),kind=mediaKind(mm.file),h='';
+    if(kind==='image')h='<img src="'+u+'" style="max-width:180px;max-height:140px;border-radius:8px;display:block;margin:6px 0">';
+    else if(kind==='audio')h='<audio controls src="'+u+'" style="display:block;margin:6px 0;max-width:100%"></audio>';
+    else if(kind==='video')h='<video controls src="'+u+'" style="max-width:240px;border-radius:8px;display:block;margin:6px 0"></video>';
+    else h='<div style="margin:6px 0"><i class="fas fa-file"></i> '+esc(mm.file.name)+'</div>';
+    p.innerHTML=h+'<small>'+mediaLabel(kind)+' &bull; '+(mm.file.size/1048576).toFixed(1)+' MB</small> <button type="button" class="btn btn-secondary btn-sm" onclick="ntfMediaClear(\''+k+'\')">Remove</button>';
+  }
+  async function medPick(k){
+    var inp=$(IDS[k].inp),f=inp.files&&inp.files[0];
+    if(!f){MED[k]={file:null,url:'',type:'',name:''};medPrev(k);return;}
+    if(f.size>16*1048576&&mediaKind(f)!=='document'){showToast('That file is over 16 MB and WhatsApp will not accept it. Choose a smaller one.','error');inp.value='';return;}
+    f=await shrinkImage(f);MED[k]={file:f,url:'',type:mediaKind(f),name:f.name};medPrev(k);
+  }
+  function medClear(k){MED[k]={file:null,url:'',type:'',name:''};var i=$(IDS[k].inp);if(i)i.value='';medPrev(k);}
+  async function medUpload(k){
+    var mm=MED[k];if(!mm.file)return null;if(mm.url)return mm;
+    var rnd=(window.crypto&&crypto.randomUUID?crypto.randomUUID():String(Date.now())+String(Math.random())).replace(/[^a-z0-9]/gi,'').slice(0,32);
+    var safe=(mm.file.name||'file').replace(/[^\w.\-]+/g,'_').slice(-60);
+    var path=rnd+'/'+safe;
+    var up=await supabaseClient.storage.from(MEDIA_BUCKET).upload(path,mm.file,{contentType:mm.file.type||'application/octet-stream',upsert:false});
+    if(up.error)throw new Error('Upload failed: '+up.error.message+(/bucket|not found|policy/i.test(up.error.message)?' - run notice_media_setup.sql in Supabase first.':''));
+    mm.url=supabaseClient.storage.from(MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;mm.type=mediaKind(mm.file);mm.name=safe;
+    return mm;
+  }
+  var REC={mr:null,chunks:[],k:null,stream:null};
+  async function recToggle(k){
+    var b=$(IDS[k].rec);
+    if(REC.mr&&REC.mr.state==='recording'){REC.mr.stop();return;}
+    if(!navigator.mediaDevices||!window.MediaRecorder){showToast('This browser cannot record. Attach an audio file instead.','error');return;}
+    try{REC.stream=await navigator.mediaDevices.getUserMedia({audio:true});}catch(e){showToast('Microphone permission was not given','error');return;}
+    var mime=['audio/mp4','audio/ogg;codecs=opus','audio/webm;codecs=opus','audio/webm'].find(function(t){return MediaRecorder.isTypeSupported(t);})||'';
+    REC.chunks=[];REC.k=k;REC.mr=new MediaRecorder(REC.stream,mime?{mimeType:mime}:undefined);
+    REC.mr.ondataavailable=function(e){if(e.data&&e.data.size)REC.chunks.push(e.data);};
+    REC.mr.onstop=function(){
+      REC.stream.getTracks().forEach(function(t){t.stop();});
+      var type=(REC.mr.mimeType||mime||'audio/webm').split(';')[0],ext=type.indexOf('mp4')>-1?'m4a':type.indexOf('ogg')>-1?'ogg':'webm';
+      var f=new File(REC.chunks,'voice-note.'+ext,{type:type});
+      MED[REC.k]={file:f,url:'',type:'audio',name:f.name};medPrev(REC.k);
+      if(b)b.innerHTML='<i class="fas fa-microphone"></i> Record voice note';
+    };
+    REC.mr.start();b.innerHTML='<i class="fas fa-stop"></i> Stop recording';
+  }
+  var fullText=function(r){var mm=MED.s;return mm.url?r.text+'\n\n'+mediaLabel(mm.type)+': '+mm.url:r.text;};
+  function mediaHtml(a){
+    if(!a||!a.attachment_url)return '';var u=esc(a.attachment_url),t=a.attachment_type;
+    if(t==='image')return '<a href="'+u+'" target="_blank" rel="noopener"><img src="'+u+'" loading="lazy" style="max-width:100%;max-height:260px;border-radius:8px;margin-top:6px;display:block"></a>';
+    if(t==='audio')return '<audio controls preload="none" src="'+u+'" style="width:100%;margin-top:6px"></audio>';
+    if(t==='video')return '<video controls preload="none" src="'+u+'" style="max-width:100%;max-height:260px;border-radius:8px;margin-top:6px"></video>';
+    return '<a class="btn btn-secondary btn-sm" style="margin-top:6px" target="_blank" rel="noopener" href="'+u+'"><i class="fas fa-file"></i> Open attachment</a>';
+  }
+  async function shareFile(i){
+    var r=S.rows[i],mm=MED.s;if(!r||!mm.file)return;
+    try{
+      if(navigator.canShare&&navigator.canShare({files:[mm.file]})){await navigator.share({files:[mm.file],text:r.text});mark(i,'whatsapp');}
+      else showToast('This device cannot share the file directly. Use the WhatsApp button (the file link is added to the message).','info');
+    }catch(e){if(e&&e.name==='AbortError')return;showToast('Could not share the file: '+(e.message||e),'error');}
+  }
+
   function init(){
     $('ntfClass').innerHTML=classOpts(true);$('ntfCClass').innerHTML=classOpts(false);$('ntfBClass').innerHTML=(isAdm()?'<option value="">All classes</option>':'')+classOpts(false).replace('<option value="">No class available</option>','');
     if(isTch()){$('ntfBAud').value='parents';$('ntfBAud').disabled=true;}
@@ -15125,6 +15198,7 @@ window.showSection=function(id,nav){_sx(id,nav);if(id==='caRecord'){const pt=$('
     }catch(e){showToast('Could not load recipients: '+(e.message||e),'error');return;}
     var term=(terms||[]).find(function(x){return sameId(x.id,$('ntfTerm').value);}),sess=(sessions||[]).find(function(x){return sameId(x.id,$('ntfSession').value);});
     var amount=$('ntfAmount').value.trim(),due=$('ntfDue').value.trim();
+    try{if(MED.s.file){showToast('Uploading attachment...','info');await medUpload('s');}}catch(e){showToast(e.message||String(e),'error');return;}
     S.rows=list.map(function(s){
       var cls=(classes||[]).find(function(c){return sameId(c.id,s.class_id);});
       var ctx=Object.assign({parent:s.parent_name||'Parent/Guardian',student:s.name||'your child',class:cls?cls.name:'',day:meta.day||'',when:(extra[s.id]||{}).when||'',term:term?term.name:'',session:sess?sess.name:'',
@@ -15141,21 +15215,23 @@ window.showSection=function(id,nav){_sx(id,nav);if(id==='caRecord'){const pt=$('
     var noContact=rows.filter(function(r){return !r.phone&&!r.email;}).length;
     var h='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center"><b>'+rows.length+' famil'+(rows.length===1?'y':'ies')+'</b>'
       +(noContact?'<span style="color:#c0392b;font-size:.82rem">'+noContact+' without a phone or email (add them in Parent contacts)</span>':'')
-      +'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'
+      +'</div><div style="background:#f0f7ff;border:1px solid #cfe2f8;border-radius:10px;padding:10px 12px;font-size:.82rem;margin-bottom:10px"><b>Two ways to send</b><br>1) <b>Manual, from your own WhatsApp:</b> tap the green WhatsApp button on a row, or <i>Open next WhatsApp</i>, then tap Send. The paperclip button shares the actual picture / voice note.<br>2) <b>One click, automatic:</b> sends to every parent in this list at once from the school WhatsApp Business number (one-time setup, see NOTIFICATIONS_SETUP.md).</div>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'
       +(wa?'<button class="btn btn-success btn-sm" onclick="ntfNext(\'wa\')"><i class="fab fa-whatsapp"></i> Open next WhatsApp</button>':'')
-      +'<button class="btn btn-accent btn-sm" onclick="ntfQueue()"><i class="fas fa-server"></i> Send automatically (server)</button>'
+      +'<button class="btn btn-accent" onclick="ntfQueue()"><i class="fab fa-whatsapp"></i> ONE CLICK: send to ALL parents now</button>'
       +'<button class="btn btn-secondary btn-sm" onclick="ntfPostFromSend()"><i class="fas fa-thumbtack"></i> Post on notice board</button></div>'
       +'<div class="table-container"><table><thead><tr><th>Student</th><th>Parent</th><th>Send</th><th>Done</th></tr></thead><tbody>'
       +rows.map(function(r,i){
-        var enc=encodeURIComponent(r.text);
+        var enc=encodeURIComponent(fullText(r));
         var btns=[];
         if(wa&&r.phone)btns.push('<a class="btn btn-success btn-sm" target="_blank" rel="noopener" href="https://wa.me/'+r.phone+'?text='+enc+'" onclick="ntfMark('+i+',\'whatsapp\')"><i class="fab fa-whatsapp"></i></a>');
         if(sms&&r.phone)btns.push('<a class="btn btn-primary btn-sm" href="sms:+'+r.phone+'?&body='+enc+'" onclick="ntfMark('+i+',\'sms\')"><i class="fas fa-sms"></i></a>');
         if(em&&r.email)btns.push('<a class="btn btn-secondary btn-sm" href="mailto:'+esc(r.email)+'?subject='+encodeURIComponent(r.subject)+'&body='+enc+'" onclick="ntfMark('+i+',\'email\')"><i class="fas fa-envelope"></i></a>');
+        if(MED.s.file&&navigator.canShare)btns.push('<button class="btn btn-secondary btn-sm" title="Share the actual file" onclick="ntfShareFile('+i+')"><i class="fas fa-paperclip"></i></button>');
         return '<tr><td>'+esc(r.name)+'<br><small style="color:#888">'+esc(r.cls)+'</small></td><td>'+esc(r.parent||'-')+'<br><small style="color:#888">'+esc(r.rawPhone||'no phone')+(r.email?' • '+esc(r.email):'')+'</small></td>'
           +'<td style="white-space:nowrap">'+(btns.length?btns.join(' '):'<small style="color:#c0392b">No contact</small>')+'</td><td id="ntfDone'+i+'">'+(S.sent[i]?'<span style="color:#27ae60">&#10003; '+S.sent[i]+'</span>':'')+'</td></tr>';
       }).join('')+'</tbody></table></div>'
-      +'<p style="font-size:.76rem;color:#888;margin-top:10px">WhatsApp, SMS and email open on <b>your phone or computer</b> with the message ready; you tap send. Use "Send automatically" only after the server sender has been set up (see NOTIFICATIONS_SETUP.md).</p>';
+      +'<p style="font-size:.76rem;color:#888;margin-top:10px">WhatsApp, SMS and email open on <b>your phone or computer</b> with the message ready; you tap send. Use the one-click button only after the automatic sender has been set up (see NOTIFICATIONS_SETUP.md).</p>';
     $('ntfRecips').innerHTML=h;
   }
   async function logRows(rows){
@@ -15168,33 +15244,44 @@ window.showSection=function(id,nav){_sx(id,nav);if(id==='caRecord'){const pt=$('
     var r=S.rows[i];if(!r)return;
     S.sent[i]=(S.sent[i]?S.sent[i]+', ':'')+ch;
     var c=$('ntfDone'+i);if(c)c.innerHTML='<span style="color:#27ae60">&#10003; '+S.sent[i]+'</span>';
-    logRows([{kind:S.meta.type,channel:ch,student_id:String(r.id),recipient:ch==='email'?r.email:r.phone,message:r.text,status:'opened',created_by:String(currentUser.id)}]);
+    logRows([{kind:S.meta.type,channel:ch,student_id:String(r.id),recipient:ch==='email'?r.email:r.phone,message:fullText(r),attachment_url:MED.s.url||null,attachment_type:MED.s.type||null,status:'opened',created_by:String(currentUser.id)}]);
   }
   function next(ch){
     for(var i=0;i<S.rows.length;i++){
       var r=S.rows[i];if(S.sent[i]||!r.phone)continue;
-      window.open('https://wa.me/'+r.phone+'?text='+encodeURIComponent(r.text),'_blank');mark(i,'whatsapp');return;
+      window.open('https://wa.me/'+r.phone+'?text='+encodeURIComponent(fullText(r)),'_blank');mark(i,'whatsapp');return;
     }
     showToast('Everyone with a phone number has been opened','info');
   }
   async function queue(){
     var chans=[];if($('ntfChWa').checked)chans.push('whatsapp');if($('ntfChSms').checked)chans.push('sms');if($('ntfChEmail').checked)chans.push('email');
     if(!chans.length){showToast('Tick at least one channel','error');return;}
-    var rows=[];
+    var med=MED.s.url?MED.s:null,rows=[];
     S.rows.forEach(function(r){chans.forEach(function(c){
       var to=c==='email'?r.email:r.phone;if(!to)return;
-      rows.push({kind:S.meta.type,channel:c,student_id:String(r.id),recipient:to,subject:r.subject,message:r.text,status:'queued',created_by:String(currentUser.id)});
+      var row={kind:S.meta.type,channel:c,student_id:String(r.id),recipient:to,subject:r.subject,message:(med&&c==='sms')?fullText(r):r.text,status:'queued',created_by:String(currentUser.id)};
+      if(med){row.attachment_url=med.url;row.attachment_type=med.type;}
+      rows.push(row);
     });});
     if(!rows.length){showToast('No contacts to send to','error');return;}
-    if(!confirm('Queue '+rows.length+' message(s) for automatic sending?'))return;
+    if(!confirm('Send '+rows.length+' message(s) to parents now?'+(med?'\n(with the '+mediaLabel(med.type).toLowerCase()+' attached)':'')))return;
     var ins=await supabaseClient.from('notification_log').insert(rows);
+    if(ins.error&&/attachment|column|schema/i.test(ins.error.message||'')){
+      rows.forEach(function(x){delete x.attachment_type;});ins=await supabaseClient.from('notification_log').insert(rows);
+      if(ins.error&&/attachment|column|schema/i.test(ins.error.message||'')){rows.forEach(function(x){if(x.attachment_url)x.message=x.message+'\n\n'+x.attachment_url;delete x.attachment_url;});ins=await supabaseClient.from('notification_log').insert(rows);}
+    }
     if(ins.error){showToast('Could not queue: '+ins.error.message,'error');return;}
     try{
-      var f=await supabaseClient.functions.invoke('send-notifications');
-      if(f.error)throw f.error;
-      showToast('Sending started. See History for the result.','success');
+      var tot={sent:0,failed:0,skipped:0};
+      for(var round=0;round<40;round++){
+        showToast('Sending to parents... '+tot.sent+' sent so far','info');
+        var f=await supabaseClient.functions.invoke('send-notifications');if(f.error)throw f.error;
+        var d=f.data||{};tot.sent+=d.sent||0;tot.failed+=d.failed||0;tot.skipped=d.skipped||0;
+        if(!(d.sent||d.failed))break;
+      }
+      showToast(tot.sent+' sent, '+tot.failed+' failed'+(tot.skipped?', '+tot.skipped+' waiting (channel not set up)':'')+'. Details are in History.',tot.failed||tot.skipped?'info':'success');
     }catch(e){
-      showToast('Queued, but the server sender is not set up yet. Use the WhatsApp/SMS/email buttons instead, or follow NOTIFICATIONS_SETUP.md.','info');
+      showToast('Messages are queued, but the automatic sender is not set up yet. Use the green buttons on each row, or follow NOTIFICATIONS_SETUP.md.','info');
     }
   }
   async function postFromSend(){
@@ -15204,7 +15291,7 @@ window.showSection=function(id,nav){_sx(id,nav);if(id==='caRecord'){const pt=$('
     var cls=S.meta.classIds.length===1?S.meta.classIds[0]:null;
     var generic=$('ntfMsg').value.replace(/\{parent\}/g,'Parent/Guardian').replace(/\{student\}/g,'your child').replace(/\{(\w+)\}/g,function(m,k){return {class:'',day:'',when:'',term:'',session:'',amount:'',due:''}[k]!==undefined?'':m;});
     if(S.meta.type==='absent'){showToast('Absence alerts are private to each family, so they are not posted on the notice board.','info');return;}
-    await postBoardRow(title,generic.replace(/\s{2,}/g,' ').trim(),'parents',cls,null);
+    await postBoardRow(title,generic.replace(/\s{2,}/g,' ').trim(),'parents',cls,null,MED.s.url?MED.s:null);
   }
 
   /* ---------- parent contacts ---------- */
@@ -15240,18 +15327,25 @@ window.showSection=function(id,nav){_sx(id,nav);if(id==='caRecord'){const pt=$('
   }
 
   /* ---------- notice board ---------- */
-  async function postBoardRow(title,body,aud,classId,exp){
+  async function postBoardRow(title,body,aud,classId,exp,media){
+    if(!body&&media)body='(See attachment)';
     if(!body){showToast('Write the notice first','error');return false;}
     var row={title:title||'Notice',body:body,audience:aud,class_id:classId||null,created_by:String(currentUser.id),created_by_name:currentUser.name||'',expires_at:exp||null};
+    if(media&&media.url){row.attachment_url=media.url;row.attachment_type=media.type;row.attachment_name=media.name;}
     var r=await supabaseClient.from('announcements').insert(row);
+    if(r.error&&media&&/attachment|column|schema/i.test(r.error.message||'')){
+      delete row.attachment_url;delete row.attachment_type;delete row.attachment_name;row.body=body+'\n\n'+media.url;
+      r=await supabaseClient.from('announcements').insert(row);
+    }
     if(r.error){showToast('Could not post: '+r.error.message+(/relation|does not exist/i.test(r.error.message)?' - run notifications_setup.sql first.':''),'error');return false;}
     showToast('Posted on the notice board','success');return true;
   }
   async function postBoard(){
     var cls=$('ntfBClass').value||null;
     if(isTch()&&!cls){showToast('Choose your class','error');return;}
-    var ok=await postBoardRow($('ntfBTitle').value.trim(),$('ntfBBody').value.trim(),isTch()?'parents':$('ntfBAud').value,cls,$('ntfBExp').value);
-    if(ok){$('ntfBTitle').value='';$('ntfBBody').value='';boardLoad();}
+    var media=null;try{if(MED.b.file){showToast('Uploading attachment...','info');media=await medUpload('b');}}catch(e){showToast(e.message||String(e),'error');return;}
+    var ok=await postBoardRow($('ntfBTitle').value.trim(),$('ntfBBody').value.trim(),isTch()?'parents':$('ntfBAud').value,cls,$('ntfBExp').value,media);
+    if(ok){$('ntfBTitle').value='';$('ntfBBody').value='';medClear('b');boardLoad();}
   }
   async function boardLoad(){
     var w=$('ntfBoardList');
@@ -15263,7 +15357,7 @@ window.showSection=function(id,nav){_sx(id,nav);if(id==='caRecord'){const pt=$('
     w.innerHTML=rows.map(function(a){
       var cn=a.class_id?((classes||[]).find(function(c){return sameId(c.id,a.class_id);})||{}).name:'All classes';
       return '<div style="border:1px solid #e5e5e5;border-radius:10px;padding:12px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(a.title||'Notice')+'</b><button class="btn btn-danger btn-sm" onclick="ntfDeleteNotice(\''+a.id+'\')"><i class="fas fa-trash"></i></button></div>'
-        +'<div style="font-size:.78rem;color:#888;margin:2px 0 6px">'+esc(cn||'')+' • '+esc(a.audience)+' • '+new Date(a.created_at).toLocaleDateString()+(a.expires_at?' • hides '+esc(a.expires_at):'')+'</div><div style="white-space:pre-wrap;font-size:.88rem">'+esc(a.body)+'</div></div>';
+        +'<div style="font-size:.78rem;color:#888;margin:2px 0 6px">'+esc(cn||'')+' • '+esc(a.audience)+' • '+new Date(a.created_at).toLocaleDateString()+(a.expires_at?' • hides '+esc(a.expires_at):'')+'</div><div style="white-space:pre-wrap;font-size:.88rem">'+esc(a.body)+'</div>'+mediaHtml(a)+'</div>';
     }).join('');
   }
   async function deleteNotice(id){
@@ -15305,7 +15399,7 @@ window.showSection=function(id,nav){_sx(id,nav);if(id==='caRecord'){const pt=$('
     if(!rows.length){box.innerHTML='';return;}
     box.innerHTML='<div style="background:#fffbea;border:1px solid #f3dd8a;border-left:5px solid #e0a800;border-radius:12px;padding:14px 16px;margin-bottom:18px">'
       +'<div style="font-weight:700;color:#8a6d00;margin-bottom:8px"><i class="fas fa-bullhorn"></i> School notices</div>'
-      +rows.map(function(a){return '<div style="margin-bottom:10px"><b>'+esc(a.title||'Notice')+'</b> <span style="font-size:.74rem;color:#999">'+new Date(a.created_at).toLocaleDateString()+'</span><div style="white-space:pre-wrap;font-size:.88rem;color:#444">'+esc(a.body)+'</div></div>';}).join('')+'</div>';
+      +rows.map(function(a){return '<div style="margin-bottom:10px"><b>'+esc(a.title||'Notice')+'</b> <span style="font-size:.74rem;color:#999">'+new Date(a.created_at).toLocaleDateString()+'</span><div style="white-space:pre-wrap;font-size:.88rem;color:#444">'+esc(a.body)+'</div>'+mediaHtml(a)+'</div>';}).join('')+'</div>';
   }
 
   /* ---------- after results are published ---------- */
@@ -15321,7 +15415,7 @@ window.showSection=function(id,nav){_sx(id,nav);if(id==='caRecord'){const pt=$('
     },300);
   };
 
-  window.ntfTab=tab;window.ntfTypeChange=typeChange;window.ntfPrepare=prepare;window.ntfMark=mark;window.ntfNext=next;window.ntfQueue=queue;
+  window.ntfMediaPick=medPick;window.ntfMediaClear=medClear;window.ntfRecToggle=recToggle;window.ntfShareFile=shareFile;window.ntfTab=tab;window.ntfTypeChange=typeChange;window.ntfPrepare=prepare;window.ntfMark=mark;window.ntfNext=next;window.ntfQueue=queue;
   window.ntfPostFromSend=postFromSend;window.ntfContactsLoad=contactsLoad;window.ntfContactsSave=contactsSave;window.ntfPostBoard=postBoard;window.ntfDeleteNotice=deleteNotice;
 
   document.addEventListener('DOMContentLoaded',function(){
