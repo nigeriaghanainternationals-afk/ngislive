@@ -18,10 +18,11 @@ begin
   end loop;
 end $$;
 
--- put back sensible limits that fit BOTH formats (junior: /20 /20 /10 /10 /40, senior: /10 /10 /10 /70)
+-- put back limits that fit ALL formats (lower secondary: /20 /20 /20 /40, other junior: /20 /20 /10 /10 /40, senior: /10 /10 /10 /70)
 alter table public.term_scores add constraint term_scores_exam_check        check (exam is null or (exam >= 0 and exam <= 70));
 alter table public.term_scores add constraint term_scores_test1_check       check (test1 is null or (test1 >= 0 and test1 <= 20));
 alter table public.term_scores add constraint term_scores_test2_check       check (test2 is null or (test2 >= 0 and test2 <= 20));
 alter table public.term_scores add constraint term_scores_project_check     check (project is null or (project >= 0 and project <= 10));
+alter table public.term_scores add constraint term_scores_assignment_manual_check check (assignment_manual is null or (assignment_manual >= 0 and assignment_manual <= 20));
 
 notify pgrst, 'reload schema';
