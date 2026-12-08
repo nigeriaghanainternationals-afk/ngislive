@@ -955,6 +955,45 @@ table.rgm-t{width:100%;border-collapse:separate;border-spacing:0}
  body.mg-printing .mg-kpi,body.mg-printing .mg-tbl-ro,body.mg-printing .mg-title,body.mg-printing .mg-pill,body.mg-printing .mg-tbl-ro thead th{-webkit-print-color-adjust:exact;print-color-adjust:exact;break-inside:avoid}
 }
  .ngis-section-checks{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}.ngis-section-checks label{display:flex;align-items:center;gap:6px;background:#f0f7f1;padding:9px 12px;border-radius:8px;cursor:pointer}.ngis-section-checks input{width:auto;accent-color:#1a5f2a}
+
+/* ===== App Ratings & Feedback ===== */
+#ngisFbFab{position:fixed;right:18px;bottom:18px;z-index:1500;display:flex;align-items:center;gap:8px;border:none;cursor:pointer;background:linear-gradient(135deg,#f4d03f,#e6b800);color:#1a1a2e;font-weight:700;font-size:.85rem;padding:12px 16px;border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.25);font-family:inherit}
+#ngisFbFab:hover{transform:translateY(-2px)}
+@media(max-width:768px){#ngisFbFab{right:12px;bottom:12px;padding:12px 14px}#ngisFbFab span{display:none}}
+.fb-stars{display:inline-flex;gap:4px;direction:ltr}
+.fb-stars button{background:none;border:none;cursor:pointer;font-size:2.1rem;line-height:1;color:#d0d5d2;padding:2px;transition:transform .15s,color .15s}
+.fb-stars button.on{color:#f0b400}
+.fb-stars button:hover{transform:scale(1.15)}
+.fb-stars.sm button{font-size:1.35rem}
+.fb-stars.ro button{cursor:default;font-size:1rem;pointer-events:none}
+.fb-rate-label{font-weight:700;margin-left:10px;color:#555;vertical-align:middle}
+.fb-sub{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0}
+.fb-sub>div{background:#f8faf9;border:1px solid #e3ebe5;border-radius:12px;padding:10px 14px}
+.fb-sub label{display:block;font-size:.82rem;font-weight:600;color:#444;margin-bottom:4px}
+.fb-choice{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.fb-choice button{border:1.5px solid #cfd8d2;background:#fff;border-radius:999px;padding:8px 14px;cursor:pointer;font-family:inherit;font-size:.85rem;font-weight:600;color:#333}
+.fb-choice button.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.fb-sorry{background:#fff5f5;border:1px solid #f3c2c2;border-left:5px solid var(--secondary);border-radius:12px;padding:12px 16px;margin:12px 0;font-size:.9rem;color:#7a1f1f}
+.fb-thanks{text-align:center;padding:36px 16px}
+.fb-thanks i{font-size:3rem;color:var(--primary)}
+.fb-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.fb-kpi{background:#fff;border:1px solid #e3ebe5;border-radius:14px;padding:14px;text-align:center}
+.fb-kpi b{display:block;font-size:1.7rem;color:var(--primary)}
+.fb-kpi small{color:#777}
+.fb-bar{display:flex;align-items:center;gap:10px;margin:5px 0;font-size:.85rem}
+.fb-bar .t{flex:1;height:12px;background:#edf1ee;border-radius:99px;overflow:hidden}
+.fb-bar .t i{display:block;height:100%;background:linear-gradient(90deg,var(--primary),var(--primary-light))}
+.fb-item{border:1px solid #e3ebe5;border-radius:14px;padding:14px 16px;margin-bottom:12px;background:#fff}
+.fb-item.low{border-left:5px solid var(--secondary)}
+.fb-item.high{border-left:5px solid var(--primary)}
+.fb-item .h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.fb-pill{display:inline-block;font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:99px;background:#eef3ef;color:#2f4a36;margin-right:4px}
+.fb-pill.problem{background:#fde8e8;color:#9b1c1c}.fb-pill.suggestion{background:#fff4d6;color:#8a6500}.fb-pill.praise{background:#e1f5e7;color:#14643a}
+.fb-q{font-size:.8rem;font-weight:700;color:#666;margin-top:8px}
+.fb-item p{margin:2px 0 0;white-space:pre-wrap;word-break:break-word;font-size:.9rem}
+.fb-filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.fb-filters select{padding:9px 12px;border:1.5px solid #cfd8d2;border-radius:10px;font-family:inherit}
+@media print{#ngisFbFab{display:none!important}}
 </style>
 <style id="nursery-observation-checkbox-fix">
 #nurserySheetForm .nsub .n-level{
@@ -1099,6 +1138,7 @@ body.ngis-section-mode #adminLoginTab,body.ngis-section-mode #managementLoginTab
 <div class="landing-contact"><i class="fas fa-phone-alt"></i>For more enquiries, call: <a href="tel:08149510662">08149510662</a><span class="sep">|</span><a href="tel:08165023199">08165023199</a></div>
 </div>
 <div class="dashboard" id="dashboard">
+<button type="button" id="ngisFbFab" class="no-print" onclick="ngisFbGo()" aria-label="Rate this app and share feedback"><i class="fas fa-star"></i><span>Rate this app</span></button>
 <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false" onclick="toggleMobileSidebar()"><i class="fas fa-bars"></i></button>
 <div id="mobileTeacherMenuHint" aria-hidden="true">Teacher Menu</div>
 <div class="mobile-menu-overlay" id="mobileMenuOverlay" onclick="closeMobileSidebar()"></div>
@@ -1227,6 +1267,7 @@ body.ngis-section-mode #adminLoginTab,body.ngis-section-mode #managementLoginTab
 <div class="nav-item" onclick="showSection('hodObservation',this)"><i class="fas fa-eye"></i> Lesson Observation Form</div>
 </nav>
 <div style="margin-top:auto;padding-top:20px;border-top:1px solid rgba(255,255,255,0.1);">
+<div class="nav-item ngis-fb-nav" onclick="ngisFbGo(this)"><i class="fas fa-star" style="color:#f4d03f"></i> Rate &amp; Share Feedback</div>
 <div class="nav-item" onclick="logout()" style="color:#e74c3c;"><i class="fas fa-sign-out-alt"></i> Logout</div>
 </div>
 </div>
@@ -1676,7 +1717,7 @@ body.ngis-section-mode #adminLoginTab,body.ngis-section-mode #managementLoginTab
 <div class="form-group"><label>Session</label><select id="tsESession" onchange="tsEntryAutoLoad()"></select></div>
 </div>
 
-<div class="ts-note" id="tsOfflineNote"><b>Offline scoresheet:</b> choose Class, Subject, Term &amp; Session, then download the Excel scoresheet. It lists every student with the five score columns (Junior classes: Test 1 /20, Test 2 /20, Project /10, Assignment /10, Exam /40. Senior Secondary classes: Test 1 /10, Test 2 /10, Assignment/Project /10, Exam /70). Fill it in offline, then upload it back here to save all scores at once.</div>
+<div class="ts-note" id="tsOfflineNote"><b>Offline scoresheet:</b> choose Class, Subject, Term &amp; Session, then download the Excel scoresheet. It lists every student with the score columns (Lower Secondary, Year 7-9: Test 1 /20, Test 2 /20, Project/Assignment /20, Exam /40. Other junior classes: Test 1 /20, Test 2 /20, Project /10, Assignment /10, Exam /40. Senior Secondary classes: Test 1 /10, Test 2 /10, Assignment/Project /10, Exam /70). Fill it in offline, then upload it back here to save all scores at once.</div>
 <div class="ts-btnrow">
 <button class="btn btn-success" onclick="tsSheetDownload()"><i class="fas fa-file-excel"></i> Download Scoresheet</button>
 <button class="btn btn-primary" onclick="document.getElementById('tsSheetFile').click()"><i class="fas fa-upload"></i> Upload Filled Scoresheet</button>
@@ -2375,6 +2416,23 @@ Only the class teacher assigned to this class can save the comment.
 </div>
 </div>
 
+<div id="appFeedback" class="section hidden">
+<div class="card" id="fbFormCard">
+<div class="card-header"><h3><i class="fas fa-star"></i> Rate the NGIS App &amp; Share Your Experience</h3><span style="font-size:.85rem;color:#888">Takes about a minute. Your honest opinion helps us improve.</span></div>
+<div id="fbFormBody"></div>
+</div>
+<div class="card" id="fbMineCard" style="display:none"><div class="card-header"><h3><i class="fas fa-history"></i> My Previous Feedback</h3></div><div id="fbMine"></div></div>
+<div id="fbAdminWrap" style="display:none">
+<div class="card"><div class="card-header"><h3><i class="fas fa-chart-pie"></i> App Ratings Summary</h3><div style="display:flex;gap:8px"><button class="btn btn-sm btn-secondary" onclick="ngisFbLoadAll()"><i class="fas fa-sync"></i> Refresh</button><button class="btn btn-sm btn-primary" onclick="ngisFbCsv()"><i class="fas fa-file-csv"></i> Export CSV</button></div></div>
+<div id="fbSummary"></div></div>
+<div class="card"><div class="card-header"><h3><i class="fas fa-comments"></i> All Feedback Received</h3></div>
+<div class="fb-filters"><select id="fbFRole" onchange="ngisFbRenderList()"><option value="">All users</option><option value="student">Parents / Students</option><option value="teacher">Teachers</option><option value="admin">Admin</option><option value="management">Management</option></select>
+<select id="fbFRate" onchange="ngisFbRenderList()"><option value="">All ratings</option><option value="low">Dissatisfied (1-2 stars)</option><option value="mid">Neutral (3 stars)</option><option value="high">Satisfied (4-5 stars)</option></select>
+<select id="fbFCat" onchange="ngisFbRenderList()"><option value="">All types</option><option value="problem">Problems</option><option value="suggestion">Suggestions</option><option value="praise">Praise</option><option value="other">Other</option></select>
+<select id="fbFStatus" onchange="ngisFbRenderList()"><option value="">Any status</option><option value="new">New</option><option value="reviewed">Reviewed</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></div>
+<div id="fbList"></div></div>
+</div>
+</div>
 <div id="studentFeedbackHistory" class="section hidden">
 <div class="card">
 <div class="card-header"><h3><i class="fas fa-comments"></i> My Feedback History</h3><span style="font-size:0.85rem;color:#888;">View your submitted feedback and replies from the school</span></div>
@@ -7774,11 +7832,18 @@ const UPS='student_id,subject_id,term_id,session_id';
    Every other class: Test 1 /20, Test 2 /20, Project /10, Assignment /10, Exam /40. */
 const isSeniorName=name=>{const n=String(name||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return /^(SSS|SS[123]|SENIOR|YEAR(10|11|12)(?!\d)|GRADE(10|11|12)(?!\d))/.test(n);};
 const isSenior=id=>{if(id===null||id===undefined||id==='')return false;const c=(typeof classes!=='undefined'?classes:[]).find(x=>sameId(x.id,id));return !!c&&isSeniorName(c.name);};
-const scheme=id=>isSenior(id)?{senior:true,t1:10,t2:10,pr:0,as:10,ex:70}:{senior:false,t1:20,t2:20,pr:10,as:10,ex:40};
-window.ngisIsSeniorClass=isSenior;window.ngisTermScheme=scheme;
-const eff=r=>{const m=num(r.assignment_manual);return Math.min(10,m!==null?m:n0(r.assignment_auto));};
+/* Lower Secondary (Year 7-9 / JSS1-3): Test 1 /20, Test 2 /20, Project/Assignment /20, Exam /40 (four entry points).
+   Their combined Project/Assignment mark is stored in assignment_manual (project stays empty). Older rows that still hold a
+   separate project score are added in automatically, so nothing already saved is lost. Weekly auto (10%) is doubled to /20. */
+const isLowerName=name=>{const n=String(name||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return /^(JSS[123]|JS[123]|YEAR(7|8|9)(?!\d)|GRADE(7|8|9)(?!\d)|BASIC(7|8|9)(?!\d))/.test(n);};
+const isLower=id=>{if(id===null||id===undefined||id==='')return false;const c=(typeof classes!=='undefined'?classes:[]).find(x=>sameId(x.id,id));return !!c&&!isSeniorName(c.name)&&isLowerName(c.name);};
+const scheme=id=>isSenior(id)?{senior:true,merged:true,t1:10,t2:10,pr:0,as:10,ex:70}:isLower(id)?{senior:false,lower:true,merged:true,t1:20,t2:20,pr:0,as:20,ex:40}:{senior:false,merged:false,t1:20,t2:20,pr:10,as:10,ex:40};
+window.ngisIsSeniorClass=isSenior;window.ngisIsLowerSecondaryClass=isLower;window.ngisTermScheme=scheme;
+const eff=r=>{const sc=scheme(r.class_id),m=num(r.assignment_manual);
+  if(sc.lower){if(num(r.project)!==null)return Math.min(20,Math.min(10,m!==null?m:n0(r.assignment_auto))+n0(r.project));return Math.min(20,m!==null?m:2*n0(r.assignment_auto));}
+  return Math.min(sc.as,m!==null?m:n0(r.assignment_auto));};
 const t1eff=r=>{const m=num(r.test1_manual);return Math.min(scheme(r.class_id).t1,m!==null?m:n0(r.test1));};
-const total=r=>{const sc=scheme(r.class_id);return r2(t1eff(r)+Math.min(sc.t2,n0(r.test2))+(sc.senior?0:n0(r.project))+eff(r)+Math.min(sc.ex,n0(r.exam)));};
+const total=r=>{const sc=scheme(r.class_id);return r2(t1eff(r)+Math.min(sc.t2,n0(r.test2))+(sc.merged?0:n0(r.project))+eff(r)+Math.min(sc.ex,n0(r.exam)));};
 function grade(p){if(p>=95)return['A+','Excellent'];if(p>=85)return['A','Very Good'];if(p>=80)return['B+','Good'];if(p>=70)return['B','Above Average'];if(p>=60)return['C','Average'];if(p>=50)return['D','Pass'];if(p>=45)return['E','Below Average'];return['F','Fail'];}
 const esc=v=>escapeHtml(v);
 /* Religion subjects: a child takes IRS (Islamic) OR CRS (Christian), never both. */
@@ -7910,13 +7975,13 @@ window.tsEntryLoad=async function(){
   if(error){$('tsEntryWrap').innerHTML='<div class="empty-state">'+esc(tsErr(error))+'</div>';return;}
   const m={};(data||[]).forEach(r=>m[r.student_id]=r);
   const inp=(id,v,max)=>'<input type="number" inputmode="decimal" min="0" max="'+max+'" step="0.1" id="'+id+'" value="'+(v??'')+'" oninput="tsRow(\''+id.split('_')[1]+'\')">';
-  $('tsEntryWrap').innerHTML='<div class="ts-scroll"><table class="ts-grid"><thead><tr><th>Student</th><th>Test 1 /'+SC.t1+'</th><th>Test 2 /'+SC.t2+'</th>'+(SC.senior?'':'<th>Project /10</th>')+'<th>'+(SC.senior?'Assignment/Project':'Assignment')+' /10</th><th>Exam /'+SC.ex+'</th><th>Total /100</th><th>Grade</th></tr></thead><tbody>'+
-  list.map(x=>{const r=m[x.id]||{};const a=num(r.assignment_auto);
+  $('tsEntryWrap').innerHTML='<div class="ts-scroll"><table class="ts-grid"><thead><tr><th>Student</th><th>Test 1 /'+SC.t1+'</th><th>Test 2 /'+SC.t2+'</th>'+(SC.merged?'':'<th>Project /10</th>')+'<th>'+(SC.lower?'Project/Assignment':SC.senior?'Assignment/Project':'Assignment')+' /'+SC.as+'</th><th>Exam /'+SC.ex+'</th><th>Total /100</th><th>Grade</th></tr></thead><tbody>'+
+  list.map(x=>{const r=m[x.id]||{};const a0=num(r.assignment_auto);const a=(SC.lower&&a0!==null)?r2(2*a0):a0;const asVal=SC.lower?((num(r.project)!==null||num(r.assignment_manual)!==null||a0!==null)?eff(r):''):(r.assignment_manual??r.assignment_auto);
     return '<tr data-sid="'+x.id+'"><td data-label="Student">'+esc(x.name)+'</td>'+
     '<td data-label="Test 1 /'+SC.t1+'"><span>'+inp('t1_'+x.id,(r.test1_manual??r.test1),SC.t1)+'<span class="ts-auto" id="auto1_'+x.id+'" data-v="'+(r.test1??'')+'">from mid-term'+(r.test1!=null?' ('+r.test1+')':'')+'</span></span></td>'+
     '<td data-label="Test 2 /'+SC.t2+'">'+inp('t2_'+x.id,r.test2,SC.t2)+'</td>'+
-    (SC.senior?'':'<td data-label="Project /10">'+inp('pr_'+x.id,r.project,10)+'</td>')+
-    '<td data-label="'+(SC.senior?'Assignment/Project':'Assignment')+' /10"><span>'+inp('as_'+x.id,(r.assignment_manual??r.assignment_auto),10).replace('placeholder','x')+'<span class="ts-auto" id="auto_'+x.id+'" data-v="'+(a??'')+'">from weekly (10%)'+(a!==null?' ('+a+')':'')+'</span></span></td>'+
+    (SC.merged?'':'<td data-label="Project /10">'+inp('pr_'+x.id,r.project,10)+'</td>')+
+    '<td data-label="'+(SC.lower?'Project/Assignment':SC.senior?'Assignment/Project':'Assignment')+' /'+SC.as+'"><span>'+inp('as_'+x.id,asVal,SC.as).replace('placeholder','x')+'<span class="ts-auto" id="auto_'+x.id+'" data-v="'+(a??'')+'">from weekly ('+(SC.lower?'20':'10')+'%)'+(a!==null?' ('+a+')':'')+'</span></span></td>'+
     '<td data-label="Exam /'+SC.ex+'">'+inp('ex_'+x.id,r.exam,SC.ex)+'</td>'+
     '<td data-label="Total /100"><b id="tot_'+x.id+'">0</b></td><td data-label="Grade"><b id="gr_'+x.id+'">-</b></td></tr>';}).join('')+
   '</tbody></table></div><div class="ts-btnrow"><button class="btn btn-primary" onclick="tsEntrySave()"><i class="fas fa-save"></i> Save Scores</button></div>';
@@ -7925,7 +7990,7 @@ window.tsEntryLoad=async function(){
 window.tsRow=function(id){
   const v=k=>num($(k+'_'+id)?.value);
   const man=v('as'),auto=num($('auto_'+id)?.dataset.v);
-  const SC=scheme($('tsEClass')?.value);const t=r2(Math.min(SC.t1,v('t1')!==null?v('t1'):n0(num($('auto1_'+id)?.dataset.v)))+n0(v('t2'))+(SC.senior?0:n0(v('pr')))+Math.min(10,man!==null?man:n0(auto))+n0(v('ex')));
+  const SC=scheme($('tsEClass')?.value);const t=r2(Math.min(SC.t1,v('t1')!==null?v('t1'):n0(num($('auto1_'+id)?.dataset.v)))+n0(v('t2'))+(SC.merged?0:n0(v('pr')))+Math.min(SC.as,man!==null?man:n0(auto))+n0(v('ex')));
   $('tot_'+id).textContent=t;$('gr_'+id).textContent=grade(t)[0];
 };
 window.tsEntrySave=async function(){
@@ -7936,7 +8001,7 @@ window.tsEntrySave=async function(){
     const autov=k=>{const v=$(k+'_'+id)?.dataset.v;return(v===''||v===undefined)?null:Number(v);};
     const manv=(val,a)=>(val!==null&&a!==null&&Math.abs(val-a)<1e-9)?null:val;
     const g=(k,max)=>{const el=$(k+'_'+id);if(!el)return null;const raw=el.value.trim();if(raw==='')return null;const n=Number(raw);if(!Number.isFinite(n)||n<0||n>max)throw new Error(nm+': value must be between 0 and '+max);return n;};
-    try{rows.push({student_id:id,class_id:c,subject_id:s,term_id:t,session_id:se,test1_manual:manv(g('t1',SC.t1),autov('auto1')),test2:g('t2',SC.t2),project:SC.senior?null:g('pr',10),assignment_manual:manv(g('as',10),autov('auto')),exam:g('ex',SC.ex),teacher_id:currentUser.id,updated_at:now});}
+    try{rows.push({student_id:id,class_id:c,subject_id:s,term_id:t,session_id:se,test1_manual:manv(g('t1',SC.t1),autov('auto1')),test2:g('t2',SC.t2),project:SC.merged?null:g('pr',10),assignment_manual:manv(g('as',SC.as),autov('auto')),exam:g('ex',SC.ex),teacher_id:currentUser.id,updated_at:now});}
     catch(e){showToast(e.message,'error');return;}
   }
   for(const part of chunkArray(rows,200)){const {error}=await supabaseClient.from('term_scores').upsert(part,{onConflict:UPS});if(error){showToast(tsErr(error),'error');return;}}
@@ -8080,14 +8145,14 @@ function buildReport(student,all,termId,sessionId,classId){
   mine.sort((a,b)=>subName(a.subject_id).localeCompare(subName(b.subject_id)));
   const body=mine.map(r=>{const t=total(r),g=grade(t);sum+=t;const av=sa[r.subject_id]?r2(sa[r.subject_id].reduce((a,b)=>a+b,0)/sa[r.subject_id].length):'-';
     const c='padding:6px 4px;border:1px solid #ddd;text-align:center;font-size:12px';
-    return '<tr><td style="'+c+';text-align:left">'+esc(subName(r.subject_id))+'</td><td style="'+c+'">'+(num(r.test1_manual)!==null||num(r.test1)!==null?t1eff(r):'-')+'</td><td style="'+c+'">'+(r.test2??'-')+'</td>'+(SC.senior?'':'<td style="'+c+'">'+(r.project??'-')+'</td>')+'<td style="'+c+'">'+r2(eff(r))+'</td><td style="'+c+'">'+(r.exam??'-')+'</td><td style="'+c+';font-weight:700">'+t+'</td><td style="'+c+';font-weight:700">'+g[0]+'</td><td style="'+c+'">'+av+'</td><td style="'+c+';text-align:left">'+g[1]+'</td></tr>';}).join('');
+    return '<tr><td style="'+c+';text-align:left">'+esc(subName(r.subject_id))+'</td><td style="'+c+'">'+(num(r.test1_manual)!==null||num(r.test1)!==null?t1eff(r):'-')+'</td><td style="'+c+'">'+(r.test2??'-')+'</td>'+(SC.merged?'':'<td style="'+c+'">'+(r.project??'-')+'</td>')+'<td style="'+c+'">'+r2(eff(r))+'</td><td style="'+c+'">'+(r.exam??'-')+'</td><td style="'+c+';font-weight:700">'+t+'</td><td style="'+c+';font-weight:700">'+g[0]+'</td><td style="'+c+'">'+av+'</td><td style="'+c+';text-align:left">'+g[1]+'</td></tr>';}).join('');
   const n=mine.length,avg=n?r2(sum/n):0,og=grade(avg);
   const th='background:#1a5f2a;color:#fff;padding:7px 4px;font-size:11px;border:1px solid #1a5f2a';
   const rem=avg>=70?'An excellent performance. Keep it up!':avg>=50?'A good effort. More focus will bring better results.':'Needs serious improvement. Extra effort and parental support are advised.';
   return '<div style="background:#fff;color:#222;font-family:Arial,sans-serif;padding:22px;min-width:700px;width:100%;box-sizing:border-box;border-top:8px solid #1a5f2a">'+
   '<div style="text-align:center;border-bottom:2px solid #1a5f2a;padding-bottom:10px"><img src="data:image/png;base64,'+LOGO_B64+'" style="width:60px;height:60px;object-fit:contain"><h2 style="margin:4px 0;color:#1a5f2a;font-size:20px">Nigeria-Ghana International School</h2><div style="font-size:12px;color:#666;font-style:italic">"Knowledge &amp; Morality"</div><div style="font-weight:800;margin-top:6px;color:#c41e3a;font-size:14px">TERMLY REPORT CARD</div></div>'+
   '<table style="width:100%;margin:12px 0;font-size:12px"><tr><td><b>Name:</b> '+esc(student.name)+'</td><td><b>Class:</b> '+esc(cls?.name||'')+'</td><td><b>Term:</b> '+esc(term?.name||'')+'</td><td><b>Session:</b> '+esc(sess?.name||'')+'</td></tr><tr><td><b>ID:</b> '+esc(student.student_login_id||'')+'</td><td><b>Class Grade:</b> '+(n?og[0]+' ('+og[1]+')':'-')+'</td><td><b>Total:</b> '+r2(sum)+' / '+(n*100)+'</td><td><b>Average:</b> '+avg+'%</td></tr><tr><td><b>Gender:</b> '+esc(XT.gender)+'</td><td><b>Days School Opened:</b> '+XT.opened+'</td><td><b>Days Present:</b> '+XT.present+'</td><td><b>Days Absent:</b> '+XT.absent+'</td></tr></table>'+
-  '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+th+';text-align:left">Subject</th><th style="'+th+'">Test 1<br>/'+SC.t1+'</th><th style="'+th+'">Test 2<br>/'+SC.t2+'</th>'+(SC.senior?'':'<th style="'+th+'">Project<br>/10</th>')+'<th style="'+th+'">'+(SC.senior?'Assign./Project':'Assign.')+'<br>/10</th><th style="'+th+'">Exam<br>/'+SC.ex+'</th><th style="'+th+'">Total<br>/100</th><th style="'+th+'">Grade</th><th style="'+th+'">Class<br>Avg</th><th style="'+th+'">Remark</th></tr></thead><tbody>'+(body||'<tr><td colspan="'+(SC.senior?9:10)+'" style="padding:16px;text-align:center;color:#888">No scores recorded.</td></tr>')+'</tbody></table>'+
+  '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="'+th+';text-align:left">Subject</th><th style="'+th+'">Test 1<br>/'+SC.t1+'</th><th style="'+th+'">Test 2<br>/'+SC.t2+'</th>'+(SC.merged?'':'<th style="'+th+'">Project<br>/10</th>')+'<th style="'+th+'">'+(SC.lower?'Project/Assign.':SC.senior?'Assign./Project':'Assign.')+'<br>/'+SC.as+'</th><th style="'+th+'">Exam<br>/'+SC.ex+'</th><th style="'+th+'">Total<br>/100</th><th style="'+th+'">Grade</th><th style="'+th+'">Class<br>Avg</th><th style="'+th+'">Remark</th></tr></thead><tbody>'+(body||'<tr><td colspan="'+(SC.merged?9:10)+'" style="padding:16px;text-align:center;color:#888">No scores recorded.</td></tr>')+'</tbody></table>'+
   traitsHtml(XT.tr)+
   '<div style="margin-top:12px;padding:10px;background:#f8faf9;border-left:4px solid #1a5f2a;font-size:12px"><b>Remark:</b> '+rem+'</div>'+
   '<div style="margin-top:10px;border:1px solid #c9d3cc;border-radius:4px;padding:8px 10px;font-size:12px;min-height:44px;white-space:pre-wrap"><b>Class Teacher\'s Comment:</b> '+esc(XT.tc)+'</div>'+
@@ -8380,7 +8445,14 @@ const SENIOR_FIELDS=[
   {key:'as',label:'Assignment/Project /10',max:10,col:'assignment_manual'},
   {key:'ex',label:'Exam /70',max:70,col:'exam'}
 ];
-const fieldsFor=c=>(window.ngisIsSeniorClass&&window.ngisIsSeniorClass(c))?SENIOR_FIELDS:TS_SHEET_FIELDS;
+const LOWER_FIELDS=[
+  {key:'t1',label:'Test 1 /20',max:20,col:'test1_manual'},
+  {key:'t2',label:'Test 2 /20',max:20,col:'test2'},
+  {key:'as',label:'Project/Assignment /20',max:20,col:'assignment_manual'},
+  {key:'ex',label:'Exam /40',max:40,col:'exam'}
+];
+const isLowerCls=c=>!!(window.ngisIsLowerSecondaryClass&&window.ngisIsLowerSecondaryClass(c));
+const fieldsFor=c=>(window.ngisIsSeniorClass&&window.ngisIsSeniorClass(c))?SENIOR_FIELDS:isLowerCls(c)?LOWER_FIELDS:TS_SHEET_FIELDS;
 const FIRST=3; // first score column index (A=No, B=Name, C..=scores)
 const colL=i=>XLSX.utils.encode_col(i);
 const safe=t=>String(t||'x').replace(/[^a-z0-9]+/gi,'_').replace(/^_|_$/g,'');
@@ -8410,7 +8482,7 @@ window.tsSheetDownload=async function(){
     list.forEach((st,i)=>{
       const sv=saved[String(st.id)]||{};
       const r=i+2;
-      rows.push([i+1,st.name,...FF.map(f=>{let v=sv[f.col];if(f.col==='test1_manual'&&(v===null||v===undefined))v=sv.test1;if(f.col==='assignment_manual'&&(v===null||v===undefined))v=sv.assignment_auto;return(v===null||v===undefined)?'':Number(v);}),
+      rows.push([i+1,st.name,...FF.map(f=>{let v=sv[f.col];if(f.col==='test1_manual'&&(v===null||v===undefined))v=sv.test1;if(f.col==='assignment_manual'&&isLowerCls(x.c)){const pj=(sv.project===null||sv.project===undefined)?null:Number(sv.project),am=(sv.assignment_manual===null||sv.assignment_manual===undefined)?null:Number(sv.assignment_manual),au=(sv.assignment_auto===null||sv.assignment_auto===undefined)?null:Number(sv.assignment_auto);if(pj!==null)v=Math.min(20,Math.min(10,am!==null?am:(au||0))+pj);else if(am!==null)v=Math.min(20,am);else v=au!==null?Math.min(20,Math.round(2*au*100)/100):null;}else if(f.col==='assignment_manual'&&(v===null||v===undefined))v=sv.assignment_auto;return(v===null||v===undefined)?null:Number(v);}),
         {t:'n',f:'SUM('+colL(FIRST-1)+r+':'+colL(FIRST+nF-2)+r+')'},String(st.id)]);
     });
     const ws=XLSX.utils.aoa_to_sheet(rows);
@@ -8422,7 +8494,7 @@ window.tsSheetDownload=async function(){
       ['Generated',new Date().toISOString()]];
     const wi=XLSX.utils.aoa_to_sheet(info);wi['!cols']=[{wch:14},{wch:44}];
     const help=[['HOW TO USE THIS SCORESHEET'],
-      ['1. Enter scores only in the five score columns: '+FF.map(f=>f.label).join(', ')+'.'],
+      ['1. Enter scores only in the '+(FF.length===4?'four':'five')+' score columns: '+FF.map(f=>f.label).join(', ')+'.'],
       ['2. Leave a cell empty if there is no score yet. Empty cells will not erase scores already saved.'],
       ['3. Do not change student names, add/delete/reorder rows, rename sheets or edit the hidden Student Key column.'],
       ['4. Scores must be numbers between 0 and the maximum shown in the column heading.'],
@@ -8454,16 +8526,20 @@ window.tsSheetUpload=async function(input){
       if(!mine.map(String).includes(String(s))){showToast('You are not assigned to '+(meta.Subject||'this subject')+'. Upload cancelled.','error');return;}
     }
     const keys=(meta.Fields||'').split(',').filter(Boolean);
-    const fields=keys.map(k=>fieldsFor(c).find(f=>f.key===k)).filter(Boolean);
+    const legacyLower=isLowerCls(c)&&keys.includes('pr'); // older 5-column sheet for Year 7-9: Project + Assignment are combined below
+    const fields=keys.map(k=>(legacyLower?TS_SHEET_FIELDS:fieldsFor(c)).find(f=>f.key===k)).filter(Boolean);
     if(!fields.length){showToast('Scoresheet format not recognised','error');return;}
     const grid=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
-    const idCol=FIRST+fields.length+1;
+    let idCol=FIRST+fields.length-1+1; // Student Key sits right after the Total column
+    {const h=(grid[0]||[]).findIndex(x=>/student\s*key/i.test(String(x)));if(h>=0)idCol=h;}
+    const normN=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
     const roster=students.filter(a=>String(a.class_id)===String(c));
     const byId={};roster.forEach(a=>byId[String(a.id)]=a);
     const errors=[],seen=new Set(),incoming=[];
     for(let i=1;i<grid.length;i++){
       const r=grid[i];if(!r||(!r[1]&&!r[idCol]))continue;
-      const stu=byId[String(r[idCol]).trim()];
+      let stu=byId[String(r[idCol]??'').trim()];
+      if(!stu){const nn=normN(r[1]);const hits=roster.filter(a=>normN(a.name)===nn);if(hits.length===1)stu=hits[0];} // fallback: match by name if the key column was lost
       if(!stu){errors.push('Row '+(i+1)+' ('+(r[1]||'blank')+'): student not found in '+(meta.Class||'this class'));continue;}
       if(seen.has(String(stu.id))){errors.push('Row '+(i+1)+' ('+stu.name+'): duplicate row');continue;}
       seen.add(String(stu.id));
@@ -8471,10 +8547,11 @@ window.tsSheetUpload=async function(input){
       fields.forEach((f,j)=>{
         const raw=r[FIRST-1+j];
         if(raw===''||raw===null||raw===undefined){vals[f.col]=null;return;}
-        const n=Number(String(raw).trim());
+        const n=Number(String(raw).trim().replace(',','.'));
         if(!Number.isFinite(n)||n<0||n>f.max){errors.push('Row '+(i+1)+' ('+stu.name+'): '+f.label+' must be 0–'+f.max+' (found "'+raw+'")');bad=true;return;}
         vals[f.col]=Math.round(n*100)/100;
       });
+      if(legacyLower&&'project' in vals){const pj=vals.project,as_=vals.assignment_manual;vals.assignment_manual=(pj!==null||as_!==null)?Math.min(20,Math.round(((pj||0)+(as_||0))*100)/100):null;delete vals.project;}
       if(!bad)incoming.push({stu,vals});
     }
     if(errors.length){
@@ -8483,6 +8560,7 @@ window.tsSheetUpload=async function(input){
     }
     if(!incoming.length){showToast('No students found in the file','error');return;}
     const filled=incoming.filter(x=>Object.values(x.vals).some(v=>v!==null)).length;
+    if(!filled){alert('This file has no scores in it. Nothing was uploaded.\n\nMake sure you typed the scores into the Scoresheet tab, SAVED the file (as .xlsx), and are uploading the saved file. If you used a phone app, use Save / Download as .xlsx before uploading.');return;}
     if(!confirm('Upload scores for '+(meta.Class||'')+' – '+(meta.Subject||'')+' ('+(meta.Term||'')+', '+(meta.Session||'')+')?\n\n'+filled+' of '+incoming.length+' students have scores.\nEmpty cells will keep any scores already saved.'))return;
     // merge with existing so empty cells never erase saved scores
     const ex={};
@@ -8493,7 +8571,8 @@ window.tsSheetUpload=async function(input){
       const row={student_id:stu.id,class_id:c,subject_id:s,term_id:t,session_id:se,teacher_id:currentUser.id,updated_at:now};
       TS_SHEET_FIELDS.forEach(f=>{const v=(f.col in vals)?vals[f.col]:undefined;row[f.col]=(v!==null&&v!==undefined)?v:(old[f.col]??null);});
       if(row.test1_manual!==null&&old.test1!=null&&Math.abs(Number(old.test1)-row.test1_manual)<1e-9)row.test1_manual=null;
-      if(row.assignment_manual!==null&&old.assignment_auto!=null&&Math.abs(Number(old.assignment_auto)-row.assignment_manual)<1e-9)row.assignment_manual=null;
+      if(isLowerCls(c)){if(vals.assignment_manual!==null&&vals.assignment_manual!==undefined)row.project=null;if(row.assignment_manual!==null&&old.assignment_auto!=null&&row.project==null&&Math.abs(2*Number(old.assignment_auto)-row.assignment_manual)<1e-9)row.assignment_manual=null;}
+      else if(row.assignment_manual!==null&&old.assignment_auto!=null&&Math.abs(Number(old.assignment_auto)-row.assignment_manual)<1e-9)row.assignment_manual=null;
       return row;
     });
     for(const part of chunkArray(rows,200)){
@@ -14379,12 +14458,13 @@ window.caSave=async function(){
     const ids=push.map(p=>p.sid);
     const ex={};
     try{const r=await selectByStudentIds('term_scores','*',{subject_id:s,term_id:t,session_id:se},ids);(r.data||[]).forEach(q=>ex[String(q.student_id)]=q);}catch(e){console.warn(e);}
+    const LOW=!!(window.ngisIsLowerSecondaryClass&&window.ngisIsLowerSecondaryClass(c));
     const rows=push.map(p=>{const o=ex[String(p.sid)]||{};
       return{student_id:p.sid,class_id:c,subject_id:s,term_id:t,session_id:se,teacher_id:currentUser.id,updated_at:now,
         test1_manual:p.c1!==null?p.c1:(o.test1_manual??null),
         test2:p.c2!==null?p.c2:(o.test2??null),
-        assignment_manual:p.aff!==null?p.aff:(o.assignment_manual??null),
-        project:p.psy!==null?p.psy:(o.project??null),
+        assignment_manual:LOW?((p.aff!==null||p.psy!==null)?Math.min(20,r2(n0(p.aff)+n0(p.psy))):(o.assignment_manual??null)):(p.aff!==null?p.aff:(o.assignment_manual??null)),
+        project:LOW?((p.aff!==null||p.psy!==null)?null:(o.project??null)):(p.psy!==null?p.psy:(o.project??null)),
         exam:p.exam!==null?p.exam:(o.exam??null)};});
     for(const part of chunkArray(rows,200)){
       const {error}=await supabaseClient.from('term_scores').upsert(part,{onConflict:'student_id,subject_id,term_id,session_id'});
@@ -16977,6 +17057,190 @@ window.sdShowClassSheet=async function(){
     const entered='<tr style="background:#f1f6f2"><td></td><td><em>Scores entered</em></td>'+subs.map(sb=>'<td style="text-align:center"><em>'+Object.keys(bySub[sb.id]).length+' / '+stu.length+'</em></td>').join('')+'<td></td><td></td></tr>';
     box.innerHTML='<div style="font-size:.88rem;margin-bottom:8px"><strong>'+E(cls?.name||'')+'</strong> - '+E(terms.find(t=>same(t.id,termId))?.name||'')+', '+E(sessions.find(s=>same(s.id,sessionId))?.name||'')+(full?'':' (your subjects only)')+'</div><div class="table-container"><table><thead>'+head+'</thead><tbody>'+body+entered+'</tbody></table></div><div style="font-size:.8rem;color:#666;margin-top:6px">A red "-" means no score has been saved for that student in that subject. Subjects that no teacher has saved yet do not appear as columns.</div>';
   }catch(e){console.error(e);box.innerHTML='<div style="color:#c0392b">Could not load: '+E(e.message||e)+'</div>';}
+};
+})();
+</script>
+
+<script id="ngis-app-feedback">
+/* ===== App Ratings & Feedback: every role can rate the app; admin and management see the results ===== */
+(function(){
+'use strict';
+var FEATURES=['Overall app','Login','Dashboard','Scores / Assessments','Report cards','Termly / Mid-term results','CBT quizzes','Assignments','Daily Story','Notifications / Notice board','Registers / Attendance','Speed / offline use','Other'];
+var RATE_WORDS=['','Very poor','Poor','Okay','Good','Excellent'];
+var st={rating:0,ease:0,speed:0,use:0,cat:'',rec:'',all:[]};
+var $=function(id){return document.getElementById(id);};
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function me(){return (typeof currentUser!=='undefined'&&currentUser)?currentUser:null;}
+function isViewer(){var u=me();return !!u&&(u.role==='admin'||u.role==='management');}
+function isAdmin(){var u=me();return !!u&&u.role==='admin';}
+function roleLabel(r){return r==='student'?'Parent / Student':r==='teacher'?'Teacher':r==='admin'?'Administrator':r==='management'?'Management':(r||'User');}
+function missingMsg(e){var m=((e&&e.message)||'')+' '+((e&&e.code)||'');return /does not exist|schema cache|42P01|PGRST20[45]/i.test(m)?'The feedback table is not set up yet. Ask the administrator to run app_feedback_setup.sql in Supabase.':null;}
+function stars(n,cls){var h='<span class="fb-stars '+(cls||'')+'">';for(var i=1;i<=5;i++)h+='<button type="button" class="'+(i<=n?'on':'')+'" aria-label="'+i+' star">&#9733;</button>';return h+'</span>';}
+function picker(key,sm){var h='<span class="fb-stars'+(sm?' sm':'')+'" data-k="'+key+'">';for(var i=1;i<=5;i++)h+='<button type="button" onclick="ngisFbSet(\''+key+'\','+i+')" aria-label="'+i+' star">&#9733;</button>';return h+'</span>';}
+function paint(key){var box=document.querySelector('.fb-stars[data-k="'+key+'"]');if(!box)return;var v=st[key];box.querySelectorAll('button').forEach(function(b,i){b.classList.toggle('on',i<v);});}
+
+window.ngisFbGo=function(navEl){
+  if(!me())return;
+  if(typeof showSection==='function')showSection('appFeedback',navEl&&navEl.classList?navEl:document.querySelector('.ngis-fb-nav'));
+  window.ngisFbInit();
+};
+window.ngisFbInit=function(){
+  var t=$('pageTitle');if(t)t.innerHTML='<i class="fas fa-star"></i> Rate &amp; Share Feedback';
+  st.rating=st.ease=st.speed=st.use=0;st.cat='';st.rec='';
+  renderForm();
+  $('fbAdminWrap').style.display=isViewer()?'block':'none';
+  if(isViewer())window.ngisFbLoadAll();
+  loadMine();
+};
+function renderForm(){
+  var u=me();if(!u)return;
+  var feats=FEATURES.map(function(f){return '<option>'+esc(f)+'</option>';}).join('');
+  $('fbFormBody').innerHTML=
+   '<p style="margin:0 0 6px;color:#555;font-size:.92rem">Hello <b>'+esc(u.name||'')+'</b>, how would you rate the NGIS app overall?</p>'+
+   '<div style="margin:8px 0 4px">'+picker('rating')+'<span class="fb-rate-label" id="fbRateWord"></span></div>'+
+   '<div class="fb-sub"><div><label>Ease of use</label>'+picker('ease',1)+'</div><div><label>Speed &amp; reliability</label>'+picker('speed',1)+'</div><div><label>Usefulness of features</label>'+picker('use',1)+'</div></div>'+
+   '<div id="fbSorry" class="fb-sorry" style="display:none"><b><i class="fas fa-heart-broken"></i> We are sorry the app has not met your expectations.</b><br>Please tell us exactly what went wrong and what we should do to fix it. The school will read every message.</div>'+
+   '<div class="form-group"><label>What is your message about?</label><div class="fb-choice" id="fbCat">'+
+     [['praise','Something I like'],['suggestion','A suggestion'],['problem','A problem / complaint'],['other','Other']].map(function(c){return '<button type="button" data-v="'+c[0]+'" onclick="ngisFbCat(\''+c[0]+'\')">'+c[1]+'</button>';}).join('')+'</div></div>'+
+   '<div class="form-group"><label>Which part of the app?</label><select id="fbFeature">'+feats+'</select></div>'+
+   '<div class="form-group"><label>Your experience using the app <span id="fbReqExp" style="color:#c41e3a"></span></label><textarea id="fbExp" class="comment-box" maxlength="2000" placeholder="Tell us what it has been like to use the app: what works well, what is confusing or slow, anything that went wrong..."></textarea></div>'+
+   '<div class="form-group"><label>Your recommendation: what should we change or add? <span id="fbReqRec" style="color:#c41e3a"></span></label><textarea id="fbRec" class="comment-box" maxlength="2000" placeholder="How can we make the app better for you?"></textarea></div>'+
+   '<div class="form-group"><label>Would you recommend this app to other parents / teachers?</label><div class="fb-choice" id="fbRecWrap">'+
+     [['yes','Yes'],['maybe','Maybe'],['no','No']].map(function(c){return '<button type="button" data-v="'+c[0]+'" onclick="ngisFbRecommend(\''+c[0]+'\')">'+c[1]+'</button>';}).join('')+'</div></div>'+
+   '<div class="form-group"><label>Phone or email (optional, only if you would like the school to reply to you)</label><input type="text" id="fbContact" maxlength="120" placeholder="Phone number or email"></div>'+
+   '<label style="display:flex;gap:8px;align-items:center;font-size:.88rem;margin:6px 0 14px;cursor:pointer"><input type="checkbox" id="fbAnon"> Send anonymously (my name will not be shown to the school)</label>'+
+   '<button class="btn btn-primary" id="fbSubmit" onclick="ngisFbSubmit()"><i class="fas fa-paper-plane"></i> Submit Feedback</button>';
+}
+window.ngisFbSet=function(k,v){st[k]=v;paint(k);if(k==='rating'){var w=$('fbRateWord');if(w)w.textContent=RATE_WORDS[v]||'';var low=v<=3;$('fbSorry').style.display=v&&v<=2?'block':'none';$('fbReqExp').textContent=low?'(required)':'';$('fbReqRec').textContent=v&&v<=2?'(required)':'';}};
+window.ngisFbCat=function(v){st.cat=v;document.querySelectorAll('#fbCat button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});};
+window.ngisFbRecommend=function(v){st.rec=v;document.querySelectorAll('#fbRecWrap button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});};
+
+window.ngisFbSubmit=async function(){
+  var u=me();if(!u)return;
+  if(!st.rating){showToast('Please choose a star rating first','error');return;}
+  var exp=$('fbExp').value.trim(),rec=$('fbRec').value.trim();
+  if(st.rating<=2&&(!exp||!rec)){showToast('Please tell us what went wrong and what we should improve','error');return;}
+  if(st.rating===3&&!exp&&!rec){showToast('Please add a short comment so we know how to improve','error');return;}
+  var anon=$('fbAnon').checked;
+  var cat=st.cat||(st.rating<=2?'problem':st.rating>=4?'praise':'suggestion');
+  var cls='';try{cls=(u.classes&&u.classes.name)||'';}catch(e){}
+  var row={
+    user_uid:anon?null:(u.role+':'+u.id),user_name:anon?null:(u.name||null),user_role:u.role||null,
+    position:anon?null:(u.position||null),class_name:anon?null:(cls||null),
+    rating:st.rating,ease_rating:st.ease||null,speed_rating:st.speed||null,usefulness_rating:st.use||null,
+    category:cat,feature:$('fbFeature').value,would_recommend:st.rec||null,
+    experience:exp||null,recommendation:rec||null,contact:$('fbContact').value.trim()||null,
+    device:(navigator.userAgent||'').slice(0,160),status:'new'
+  };
+  var btn=$('fbSubmit');btn.disabled=true;
+  try{
+    var r=await supabaseClient.from('app_feedback').insert(row);
+    if(r.error)throw r.error;
+    $('fbFormBody').innerHTML='<div class="fb-thanks"><i class="fas fa-check-circle"></i><h3 style="margin:12px 0 6px">Thank you!</h3><p style="color:#555">Your feedback has been sent to the school. It helps us make the app better for everyone.</p><button class="btn btn-secondary" onclick="ngisFbInit()" style="margin-top:12px"><i class="fas fa-plus"></i> Send another response</button></div>';
+    loadMine();if(isViewer())window.ngisFbLoadAll();
+  }catch(e){
+    btn.disabled=false;
+    showToast(missingMsg(e)||('Could not send feedback: '+((e&&e.message)||'network error')),'error');
+  }
+};
+
+async function loadMine(){
+  var u=me(),card=$('fbMineCard');if(!u||!card)return;
+  try{
+    var r=await supabaseClient.from('app_feedback').select('*').eq('user_uid',u.role+':'+u.id).order('created_at',{ascending:false}).limit(20);
+    if(r.error||!r.data||!r.data.length){card.style.display='none';return;}
+    card.style.display='block';
+    $('fbMine').innerHTML=r.data.map(function(f){return itemHtml(f,false);}).join('');
+  }catch(e){card.style.display='none';}
+}
+
+function itemHtml(f,admin){
+  var cls=f.rating<=2?'low':f.rating>=4?'high':'';
+  var who=admin?(f.user_name?esc(f.user_name):'<i>Anonymous</i>')+' <span class="fb-pill">'+esc(roleLabel(f.user_role))+'</span>'+(f.class_name?'<span class="fb-pill">'+esc(f.class_name)+'</span>':'')+(f.position?'<span class="fb-pill">'+esc(f.position)+'</span>':''):'';
+  var d=f.created_at?new Date(f.created_at).toLocaleString():'';
+  var h='<div class="fb-item '+cls+'"><div class="h"><div>'+(who?who+'<br>':'')+stars(f.rating,'ro')+' <span class="fb-pill '+esc(f.category||'')+'">'+esc(f.category||'')+'</span>'+(f.feature?'<span class="fb-pill">'+esc(f.feature)+'</span>':'')+'</div><div style="font-size:.78rem;color:#888">'+esc(d)+'</div></div>';
+  var subs=[];if(f.ease_rating)subs.push('Ease '+f.ease_rating+'/5');if(f.speed_rating)subs.push('Speed '+f.speed_rating+'/5');if(f.usefulness_rating)subs.push('Usefulness '+f.usefulness_rating+'/5');if(f.would_recommend)subs.push('Would recommend: '+f.would_recommend);
+  if(subs.length)h+='<div style="font-size:.78rem;color:#666">'+esc(subs.join('  |  '))+'</div>';
+  if(f.experience)h+='<div class="fb-q">Experience</div><p>'+esc(f.experience)+'</p>';
+  if(f.recommendation)h+='<div class="fb-q">Recommendation</div><p>'+esc(f.recommendation)+'</p>';
+  if(admin&&f.contact)h+='<div class="fb-q">Contact</div><p>'+esc(f.contact)+'</p>';
+  if(!admin){h+='<div style="margin-top:8px;font-size:.78rem;color:#666">Status: <b>'+esc((f.status||'new').replace('_',' '))+'</b></div>';if(f.admin_note)h+='<div class="asg-feedback"><b>Reply from the school:</b><br>'+esc(f.admin_note)+'</div>';}
+  else{
+    if(isAdmin()){
+      h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center"><select onchange="ngisFbStatus('+f.id+',this.value)" style="padding:7px 10px;border:1.5px solid #cfd8d2;border-radius:8px;font-family:inherit">'+['new','reviewed','in_progress','resolved'].map(function(s){return '<option value="'+s+'"'+((f.status||'new')===s?' selected':'')+'>'+s.replace('_',' ')+'</option>';}).join('')+'</select>'+
+         '<button class="btn btn-sm btn-secondary" onclick="ngisFbNote('+f.id+')"><i class="fas fa-reply"></i> '+(f.admin_note?'Edit reply':'Reply / note')+'</button>'+
+         '<button class="btn btn-sm" style="background:#fde8e8;color:#9b1c1c" onclick="ngisFbDelete('+f.id+')"><i class="fas fa-trash"></i></button></div>';
+    }else h+='<div style="margin-top:8px;font-size:.78rem;color:#666">Status: <b>'+esc((f.status||'new').replace('_',' '))+'</b></div>';
+    if(f.admin_note)h+='<div class="asg-feedback"><b>School reply / note:</b><br>'+esc(f.admin_note)+'</div>';
+  }
+  return h+'</div>';
+}
+
+window.ngisFbLoadAll=async function(){
+  var box=$('fbSummary');if(box)box.innerHTML='<div class="empty-state">Loading...</div>';
+  try{
+    var r=await supabaseClient.from('app_feedback').select('*').order('created_at',{ascending:false}).limit(2000);
+    if(r.error)throw r.error;
+    st.all=r.data||[];summary();window.ngisFbRenderList();
+  }catch(e){st.all=[];if(box)box.innerHTML='<div class="empty-state">'+esc(missingMsg(e)||('Could not load feedback: '+((e&&e.message)||'')))+'</div>';$('fbList').innerHTML='';}
+};
+function avg(a){a=a.filter(function(x){return x!=null&&!isNaN(x);});return a.length?a.reduce(function(s,x){return s+Number(x);},0)/a.length:null;}
+function summary(){
+  var a=st.all,n=a.length;
+  if(!n){$('fbSummary').innerHTML='<div class="empty-state"><i class="fas fa-star"></i><h4>No ratings yet</h4><p>Ratings appear here as soon as users submit them.</p></div>';return;}
+  var av=avg(a.map(function(f){return f.rating;}));
+  var sat=a.filter(function(f){return f.rating>=4;}).length,dis=a.filter(function(f){return f.rating<=2;}).length;
+  var rec=a.filter(function(f){return f.would_recommend;}),yes=rec.filter(function(f){return f.would_recommend==='yes';}).length;
+  var fx=function(v){return v==null?'-':v.toFixed(1);};
+  var kp='<div class="fb-kpis"><div class="fb-kpi"><b>'+fx(av)+' / 5</b><small>Average rating</small></div><div class="fb-kpi"><b>'+n+'</b><small>Responses</small></div><div class="fb-kpi"><b>'+Math.round(sat/n*100)+'%</b><small>Satisfied (4-5 stars)</small></div><div class="fb-kpi"><b style="color:#c41e3a">'+Math.round(dis/n*100)+'%</b><small>Dissatisfied (1-2 stars)</small></div><div class="fb-kpi"><b>'+(rec.length?Math.round(yes/rec.length*100)+'%':'-')+'</b><small>Would recommend</small></div></div>';
+  var dist='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px"><div><div class="fb-q" style="margin:0 0 6px">Rating distribution</div>';
+  for(var s=5;s>=1;s--){var c=a.filter(function(f){return f.rating===s;}).length;dist+='<div class="fb-bar"><span style="width:34px">'+s+' &#9733;</span><div class="t"><i style="width:'+(c/n*100)+'%"></i></div><span style="width:36px;text-align:right">'+c+'</span></div>';}
+  dist+='</div><div><div class="fb-q" style="margin:0 0 6px">Average by user group</div>';
+  ['student','teacher','admin','management'].forEach(function(r){var g=a.filter(function(f){return f.user_role===r;});if(g.length)dist+='<div class="fb-bar"><span style="width:120px">'+roleLabel(r)+'</span><div class="t"><i style="width:'+(avg(g.map(function(f){return f.rating;}))/5*100)+'%"></i></div><span style="width:70px;text-align:right">'+fx(avg(g.map(function(f){return f.rating;})))+' ('+g.length+')</span></div>';});
+  dist+='<div class="fb-q" style="margin:12px 0 6px">Average by aspect</div>';
+  [['Ease of use','ease_rating'],['Speed &amp; reliability','speed_rating'],['Usefulness','usefulness_rating']].forEach(function(p){var v=avg(a.map(function(f){return f[p[1]];}));dist+='<div class="fb-bar"><span style="width:140px">'+p[0]+'</span><div class="t"><i style="width:'+((v||0)/5*100)+'%"></i></div><span style="width:34px;text-align:right">'+fx(v)+'</span></div>';});
+  var feat={};a.forEach(function(f){if(f.feature&&f.rating<=3){feat[f.feature]=(feat[f.feature]||0)+1;}});
+  var top=Object.keys(feat).sort(function(x,y){return feat[y]-feat[x];}).slice(0,4);
+  dist+='</div></div>';
+  if(top.length)dist+='<div class="fb-q" style="margin-top:12px">Areas with most low/neutral ratings</div><div style="margin-top:4px">'+top.map(function(k){return '<span class="fb-pill problem">'+esc(k)+' ('+feat[k]+')</span>';}).join('')+'</div>';
+  $('fbSummary').innerHTML=kp+dist;
+}
+window.ngisFbRenderList=function(){
+  var role=$('fbFRole').value,rate=$('fbFRate').value,cat=$('fbFCat').value,stt=$('fbFStatus').value;
+  var l=st.all.filter(function(f){
+    if(role&&f.user_role!==role)return false;
+    if(rate==='low'&&f.rating>2)return false;if(rate==='mid'&&f.rating!==3)return false;if(rate==='high'&&f.rating<4)return false;
+    if(cat&&f.category!==cat)return false;if(stt&&(f.status||'new')!==stt)return false;return true;});
+  $('fbList').innerHTML=l.length?l.map(function(f){return itemHtml(f,true);}).join(''):'<div class="empty-state">No feedback matches these filters.</div>';
+};
+window.ngisFbStatus=async function(id,v){
+  if(!isAdmin())return;
+  var r=await supabaseClient.from('app_feedback').update({status:v,reviewed_by:me().name||null,reviewed_at:new Date().toISOString()}).eq('id',id);
+  if(r.error){showToast('Could not update status','error');return;}
+  var f=st.all.find(function(x){return x.id===id;});if(f)f.status=v;showToast('Status updated');
+};
+window.ngisFbNote=async function(id){
+  if(!isAdmin())return;
+  var f=st.all.find(function(x){return x.id===id;});
+  var t=prompt('Reply or internal note (the person who sent it will see this under "My Previous Feedback"):',(f&&f.admin_note)||'');
+  if(t===null)return;
+  var r=await supabaseClient.from('app_feedback').update({admin_note:t.trim()||null,status:(f&&f.status==='new')?'reviewed':(f&&f.status),reviewed_by:me().name||null,reviewed_at:new Date().toISOString()}).eq('id',id);
+  if(r.error){showToast('Could not save note','error');return;}
+  window.ngisFbLoadAll();showToast('Saved');
+};
+window.ngisFbDelete=async function(id){
+  if(!isAdmin())return;
+  if(!confirm('Delete this feedback permanently?'))return;
+  var r=await supabaseClient.from('app_feedback').delete().eq('id',id);
+  if(r.error){showToast('Could not delete','error');return;}
+  window.ngisFbLoadAll();
+};
+window.ngisFbCsv=function(){
+  if(!st.all.length){showToast('Nothing to export yet','error');return;}
+  var cols=['created_at','user_name','user_role','position','class_name','rating','ease_rating','speed_rating','usefulness_rating','category','feature','would_recommend','experience','recommendation','contact','status','admin_note'];
+  var q=function(v){v=v==null?'':String(v);return '"'+v.replace(/"/g,'""')+'"';};
+  var csv='\ufeff'+cols.join(',')+'\n'+st.all.map(function(f){return cols.map(function(c){return q(f[c]);}).join(',');}).join('\n');
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='NGIS_App_Feedback_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
 };
 })();
 </script>
