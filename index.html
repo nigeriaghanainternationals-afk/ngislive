@@ -3222,13 +3222,38 @@ function ngisTeacherMenuRestricted(sectionId){
    class_teachers rows only mean "teaches this class" and do NOT grant class-teacher rights. */
 function ngisDesignatedClassIds(){
   if(!currentUser||currentUser.role!=='teacher')return [];
-  return (classes||[]).filter(c=>c.class_teacher_id!=null&&String(c.class_teacher_id)===String(currentUser.id)).map(c=>String(c.id));
+  const uid=String(currentUser.id),out=new Set();
+  const noCT=c=>c.class_teacher_id==null||c.class_teacher_id==='';
+  (classes||[]).forEach(c=>{if(!noCT(c)&&String(c.class_teacher_id)===uid)out.add(String(c.id));});
+  /* Fallback for classes the administrator has NOT yet given a class teacher (Admin > Class Teachers):
+     - the teacher's own class saved on the teacher account (older accounts), or
+     - the ONLY teacher assigned to that class under Teachers > Edit.
+     An admin designation always wins, so subject teachers never get a designated teacher's class. */
+  const ct=(typeof classTeachers!=='undefined'&&classTeachers)||[];
+  (classes||[]).forEach(c=>{
+    if(!noCT(c))return;const cid=String(c.id);
+    if(currentUser.class_id!=null&&String(currentUser.class_id)===cid){out.add(cid);return;}
+    const tids=new Set(ct.filter(x=>String(x.class_id)===cid).map(x=>String(x.teacher_id)));
+    if(tids.size===1&&tids.has(uid))out.add(cid);
+  });
+  return [...out];
 }
 function ngisIsDesignatedClassTeacher(classId){return classId!=null&&ngisDesignatedClassIds().includes(String(classId));}
 function ngisHasDesignatedClass(){return ngisDesignatedClassIds().length>0;}
 function ngisTeacherMayReport(classId){return !(currentUser&&currentUser.role==='teacher')||ngisIsDesignatedClassTeacher(classId);}
 function showSection(sectionId,navEl){
-if(currentUser?.role==='teacher' && sectionId==='tsComments' && !ngisHasDesignatedClass()){showToast('Termly comments are available only to the class teacher of a class.','error');return;}
+if(currentUser?.role==='teacher' && sectionId==='tsComments' && !ngisHasDesignatedClass()){
+  /* The admin may have assigned this teacher after they logged in: re-check the database once before refusing. */
+  if(!window._ngisTsCRetry){window._ngisTsCRetry=true;
+    Promise.all([supabaseClient.from('classes').select('*').order('name'),supabaseClient.from('class_teachers').select('teacher_id,class_id')]).then(([a,b])=>{
+      if(!a.error&&a.data)classes=a.data;
+      if(!b.error&&b.data){const seen=new Set((classTeachers||[]).map(x=>String(x.teacher_id)+'|'+String(x.class_id)));b.data.forEach(x=>{const k=String(x.teacher_id)+'|'+String(x.class_id);if(!seen.has(k)){classTeachers.push(x);seen.add(k);}});}
+      try{ngisApplyTeacherPartition();}catch(e){}
+      if(ngisHasDesignatedClass())window.showSection('tsComments',navEl);
+      else showToast('Termly comments are available only to the class teacher of a class. Ask the administrator to set you as class teacher in Admin → Class Teachers.','error');
+    }).catch(()=>showToast('Termly comments are available only to the class teacher of a class.','error')).finally(()=>{window._ngisTsCRetry=false;});
+  }
+  return;}
 if(currentUser?.role==='teacher' && sectionId==='reportCardSection' && !ngisHasDesignatedClass()){showToast('Weekly report cards and comments are available only to the class teacher of a class.','error');return;}
 if(currentUser?.role==='teacher' && ngisTeacherMenuRestricted(sectionId)){showToast('This section is not available in the teacher portal.','error');return;}
 if(currentUser?.role==='teacher' && ['regMark','regGender','regTerm','nurseryRegisterSection'].includes(sectionId) && !ngisHasClassTeacherAssignment()){showToast('Registers are available only to assigned class teachers.','error');return;}
@@ -8416,12 +8441,12 @@ const TITLES={tsEntry:'<i class="fas fa-table"></i> Termly Score Entry',tsReport
 const _ss=window.showSection;
 window.showSection=function(id,nav){
   _ss(id,nav);
-  if(TITLES[id])$('pageTitle').innerHTML=TITLES[id];
+  if(TITLES[id]&&!(id==='tsComments'&&$('tsComments')&&$('tsComments').classList.contains('hidden')))$('pageTitle').innerHTML=TITLES[id];
   if(id==='tsEntry')entryInit();
   if(id==='tsReports')ensureRef().then(()=>{fillCommon('tsR');tsRStudents();});
   if(id==='tsAdmin')ensureRef().then(()=>{fillCommon('tsP',false);});
   if(id==='tsStudent')studentInit();
-  if(id==='tsComments')ensureRef().then(tsCFill);
+  if(id==='tsComments'&&$('tsComments')&&!$('tsComments').classList.contains('hidden'))ensureRef().then(tsCFill);
 };
 })();
 
