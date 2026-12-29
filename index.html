@@ -4453,7 +4453,8 @@ const term=week?.term_id?terms.find(t=>t.id===week.term_id):null;
 const session=week?.session_id?sessions.find(s=>s.id===week.session_id):(term?.session_id?sessions.find(s=>s.id===term.session_id):null);
 const cls=classes.find(c=>c.id===student?.class_id);
 const{data:assessData}=await supabaseClient.from('assessments').select('*,subjects(name)').eq('student_id',studentId).eq('week_id',weekId);
-const assess=assessData||[];
+const assess=(assessData||[]).filter(a=>ngisHasScore(a.assignment_score)||ngisHasScore(a.test_score));
+if(!assess.length){document.getElementById('reportCardDisplay').innerHTML=ngisNoScores(student);return;}
 const{data:commentData}=await supabaseClient.from('weekly_comments').select('*').eq('student_id',studentId).eq('week_id',weekId).maybeSingle();
 const comment=await ngisResolveWeeklyComment(student,weekId,assess,commentData?.comment);
 const SEC=await ngisSecWeekly(student,weekId);
@@ -4522,6 +4523,10 @@ await loadReportCardTeacherCommentEditor(studentId,weekId,student.class_id);
 showToast('Comment reloaded','info');
 }
 
+/* ===== Only subjects with entered scores appear on report cards ===== */
+function ngisHasScore(v){return v!==null&&v!==undefined&&String(v).trim()!=='';}
+function ngisNoScores(student){const n=String(student?.name||'this student').replace(/[&<>"]/g,'');return '<div class="report-card midterm-report-card bulk-pdf-card ngis-noscores" style="text-align:center">No scores have been entered yet for '+n+'. The report card will appear once scores are saved.</div>';}
+function ngisIsNoScores(html){return String(html).includes('ngis-noscores');}
 function bulkReportEsc(v){
 return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
@@ -4534,7 +4539,8 @@ const session=week?.session_id?sessions.find(s=>s.id===week.session_id):(term?.s
 const cls=classes.find(c=>c.id===student?.class_id);
 const {data:assessData,error:assessError}=await supabaseClient.from('assessments').select('*,subjects(name)').eq('student_id',student.id).eq('week_id',weekId);
 if(assessError) throw assessError;
-const assess=assessData||[];
+const assess=(assessData||[]).filter(a=>ngisHasScore(a.assignment_score)||ngisHasScore(a.test_score));
+if(!assess.length)return ngisNoScores(student);
 const {data:commentData}=await supabaseClient.from('weekly_comments').select('*').eq('student_id',student.id).eq('week_id',weekId).maybeSingle();
 const comment=await ngisResolveWeeklyComment(student,weekId,assess,commentData?.comment);
 const SEC=await ngisSecWeekly(student,weekId);
@@ -4556,6 +4562,7 @@ return '<div class="report-card bulk-pdf-card"><div class="report-header"><img s
 let _singleReportBusy=false;
 function rcSafeName(v,fallback){return String(v||fallback||'Report').replace(/[^\w\-]+/g,'_').replace(/^_+|_+$/g,'')||String(fallback||'Report');}
 async function renderSingleReportCardPdf(cardHtml,filename){
+if(ngisIsNoScores(cardHtml)){showToast('No scores entered yet. No report card was created.','error');return false;}
   if(typeof html2canvas==='undefined'||!window.jspdf?.jsPDF){showToast('PDF library is not loaded. Check your internet connection and try again.','error');return false;}
   const host=document.createElement('div');
   host.style.cssText='position:fixed;left:-10000px;top:0;width:194mm;background:#fff;z-index:-1;padding:0;margin:0';
@@ -4667,6 +4674,7 @@ async function downloadAllWeeklyReports(mode){
      showToast('Creating report '+(i+1)+' of '+classStudents.length+'...','info');
 
      host.innerHTML=await buildWeeklyReportCardHTML(classStudents[i],weekId);
+     if(ngisIsNoScores(host.innerHTML))continue;
      const card=host.querySelector('.bulk-pdf-card');
      if(!card) throw new Error('Report card could not be created for '+(classStudents[i]?.name||'student'));
 
@@ -4723,8 +4731,9 @@ async function downloadAllWeeklyReports(mode){
 
    const safeClass=String(cls?.name||'Class').replace(/[^\w\-]+/g,'_');
    const safeWeek=String(week?.name||'Week').replace(/[^\w\-]+/g,'_');
+   if(!pdf)throw new Error('No scores entered yet for this class and week');
    pdf.save('NGIS_Weekly_Report_Cards_'+safeClass+'_'+safeWeek+'.pdf');
-   showToast('Downloaded '+classStudents.length+' complete report card(s): one report card per A4 page.','success');
+   showToast('Downloaded '+pdf.getNumberOfPages()+' complete report card(s): one report card per A4 page.','success');
  }catch(err){
    console.error('Bulk report PDF error:',err);
    showToast('Error creating bulk PDF: '+(err.message||err),'error');
@@ -4831,7 +4840,8 @@ const term=week?.term_id?terms.find(t=>t.id===week.term_id):null;
 const session=week?.session_id?sessions.find(s=>s.id===week.session_id):(term?.session_id?sessions.find(s=>s.id===term.session_id):null);
 const cls=classes.find(c=>c.id===student?.class_id);
 const{data:assessData}=await supabaseClient.from('assessments').select('*,subjects(name)').eq('student_id',studentId).eq('week_id',weekId);
-const assess=assessData||[];
+const assess=(assessData||[]).filter(a=>ngisHasScore(a.assignment_score)||ngisHasScore(a.test_score));
+if(!assess.length){document.getElementById('adminReportCardDisplay').innerHTML=ngisNoScores(student);return;}
 const{data:commentData}=await supabaseClient.from('weekly_comments').select('*').eq('student_id',studentId).eq('week_id',weekId).single();
 const comment=await ngisResolveWeeklyComment(student,weekId,assess,commentData?.comment);
 const SEC=await ngisSecWeekly(student,weekId);
@@ -4876,7 +4886,8 @@ const term=week?.term_id?terms.find(t=>t.id===week.term_id):null;
 const session=week?.session_id?sessions.find(s=>s.id===week.session_id):(term?.session_id?sessions.find(s=>s.id===term.session_id):null);
 const cls=classes.find(c=>c.id===student?.class_id);
 const{data:assessData}=await supabaseClient.from('assessments').select('*,subjects(name)').eq('student_id',studentId).eq('week_id',weekId);
-const assess=assessData||[];
+const assess=(assessData||[]).filter(a=>ngisHasScore(a.assignment_score)||ngisHasScore(a.test_score));
+if(!assess.length){document.getElementById('studentReportCardDisplay').innerHTML=ngisNoScores(student);return;}
 const{data:commentData}=await supabaseClient.from('weekly_comments').select('*').eq('student_id',studentId).eq('week_id',weekId).single();
 const comment=await ngisResolveWeeklyComment(student,weekId,assess,commentData?.comment);
 const SEC=await ngisSecWeekly(student,weekId);
@@ -5256,7 +5267,7 @@ function midTermAverage(records){
   return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;
 }
 function midTermReportHtml(student,record,term,session,ctTeacher,remark){
- const score=record?.major_test_score;const g=midTermGrade(score);const cls=classes.find(c=>sameId(c.id,student?.class_id));const comment=record?.class_teacher_comment||'No comment provided.';const date=record?.updated_at?new Date(record.updated_at).toLocaleDateString():new Date().toLocaleDateString();
+ const score=record?.major_test_score;if(!ngisHasScore(score))return ngisNoScores(student);const g=midTermGrade(score);const cls=classes.find(c=>sameId(c.id,student?.class_id));const comment=record?.class_teacher_comment||'No comment provided.';const date=record?.updated_at?new Date(record.updated_at).toLocaleDateString():new Date().toLocaleDateString();
  return '<div class="midterm-report-card"><div class="report-header"><img src="data:image/png;base64,'+LOGO_B64+'" alt="Logo"><h2>Nigeria-Ghana International School</h2><p>&quot;Knowledge &amp; Morality&quot;</p><p class="midterm-title" style="margin-top:8px;font-size:1rem">MID-TERM ASSESSMENT REPORT CARD</p></div><div class="report-meta rm4"><div class="report-meta-item"><h5>Student Name</h5><p>'+escapeHtml(student?.name||'-')+'</p></div><div class="report-meta-item"><h5>Gender</h5><p>'+ngisGenderLabel(student)+'</p></div><div class="report-meta-item"><h5>Class / Arm</h5><p>'+escapeHtml(cls?.name||'-')+'</p></div><div class="report-meta-item"><h5>Term</h5><p>'+escapeHtml(term?.name||'-')+'</p></div></div><div class="report-meta" style="margin-top:10px;background:#e8f5e9"><div class="report-meta-item"><h5>Session</h5><p>'+escapeHtml(session?.name||'-')+'</p></div><div class="report-meta-item"><h5>Assessment</h5><p>Mid-Term</p></div><div class="report-meta-item"><h5>Date Updated</h5><p>'+escapeHtml(date)+'</p></div></div><div class="table-container" style="margin-top:18px"><table class="report-table"><thead><tr><th>Assessment</th><th>Score</th><th>Grade</th><th>Remark</th></tr></thead><tbody><tr><td><strong>Major Test</strong></td><td><strong>'+(score??'-')+' / 20</strong></td><td><span class="grade-badge '+g.cls+'">'+g.grade+'</span></td><td>'+escapeHtml(g.remark)+'</td></tr></tbody></table></div><div class="report-summary">'+midTermRemarkBlockHtml(remark,comment)+'</div><div class="report-signature"><div class="signature-line"><div class="line">'+escapeHtml(ctTeacher?.name||'____________________')+'</div><p><strong>Class Teacher</strong><br>'+escapeHtml(ctTeacher?.name||'Not Assigned')+'</p></div><div class="signature-line"><div class="line">'+escapeHtml(date)+'</div><p><strong>Date</strong><br>'+escapeHtml(date)+'</p></div></div><div class="grading-scale-info"><h4><i class="fas fa-info-circle"></i> Grading Scale</h4><div class="grading-scale-grid"><div class="grading-scale-item"><span>A+</span><span>95-100%</span></div><div class="grading-scale-item"><span>A</span><span>85-95%</span></div><div class="grading-scale-item"><span>B+</span><span>80-85%</span></div><div class="grading-scale-item"><span>B</span><span>70-80%</span></div><div class="grading-scale-item"><span>C</span><span>60-70%</span></div><div class="grading-scale-item"><span>D</span><span>50-60%</span></div><div class="grading-scale-item"><span>E</span><span>45-50%</span></div><div class="grading-scale-item"><span>F</span><span>Below 45%</span></div></div></div><div style="text-align:center;margin-top:18px;font-size:.65rem;color:#aaa"><i class="fas fa-shield-alt"></i> Powered by NGIS Assessment System | Supabase Cloud</div></div>';
 }
 async function fetchMidTermRecord(studentId,termId,sessionId,subjectId){if(window.ngisGenderReady)await window.ngisGenderReady();let q=supabaseClient.from('midterm_assessments').select('*').eq('student_id',studentId).eq('term_id',termId).eq('session_id',sessionId);if(subjectId)q=q.eq('subject_id',subjectId);const {data,error}=await q.limit(1);if(error)throw error;return data?.[0]||null;}
@@ -5269,10 +5280,12 @@ if(window.ngisGenderReady)await window.ngisGenderReady();
 function midTermMultiReportHtml(student,records,term,session,ctTeacher,remark){
  try{if(window.ngisReligionKind)records=(records||[]).filter(r=>{const nm=r.subjects?.name||(subjects.find(s=>String(s.id)===String(r.subject_id))||{}).name;return !window.ngisReligionKind(nm)||Number.isFinite(parseFloat(r.major_test_score));});}catch(_){}
  const cls=classes.find(c=>String(c.id)===String(student?.class_id));
- const rows=(records||[]).map(r=>{const score=r.major_test_score,g=midTermGrade(score);return '<tr><td>'+escapeHtml(r.subjects?.name||subjects.find(s=>String(s.id)===String(r.subject_id))?.name||'Subject')+'</td><td><strong>'+(score??'-')+' / 20</strong></td><td><span class="grade-badge '+g.cls+'">'+g.grade+'</span></td><td>'+escapeHtml(g.remark)+'</td></tr>';}).join('');
+ const allRecords=records||[];records=allRecords.filter(r=>ngisHasScore(r.major_test_score));
+ if(!records.length)return ngisNoScores(student);
+ const rows=records.map(r=>{const score=r.major_test_score,g=midTermGrade(score);return '<tr><td>'+escapeHtml(r.subjects?.name||subjects.find(s=>String(s.id)===String(r.subject_id))?.name||'Subject')+'</td><td><strong>'+(score??'-')+' / 20</strong></td><td><span class="grade-badge '+g.cls+'">'+g.grade+'</span></td><td>'+escapeHtml(g.remark)+'</td></tr>';}).join('');
  const valid=(records||[]).filter(r=>Number.isFinite(parseFloat(r.major_test_score)));
  const total=valid.reduce((a,r)=>a+parseFloat(r.major_test_score),0),possible=valid.length*20,avg=valid.length?total/valid.length:0,pct=possible?((total/possible)*100).toFixed(1):'0.0';
- const comment=midTermLatestComment(records)||'No comment provided.';
+ const comment=midTermLatestComment(allRecords)||'No comment provided.';
  const teacherName=ctTeacher?.name||(records||[]).find(r=>r.teachers?.name)?.teachers?.name||'Not Assigned';
  const latest=(records||[]).map(r=>r.updated_at).filter(Boolean).sort().pop(),date=latest?new Date(latest).toLocaleDateString():new Date().toLocaleDateString();
  return '<div class="midterm-report-card"><div class="report-header"><img src="data:image/png;base64,'+LOGO_B64+'" alt="Logo"><h2>Nigeria-Ghana International School</h2><p>&quot;Knowledge &amp; Morality&quot;</p><p class="midterm-title" style="margin-top:8px;font-size:1rem">MID-TERM ASSESSMENT REPORT CARD</p></div><div class="report-meta rm4"><div class="report-meta-item"><h5>Student Name</h5><p>'+escapeHtml(student?.name||'-')+'</p></div><div class="report-meta-item"><h5>Gender</h5><p>'+ngisGenderLabel(student)+'</p></div><div class="report-meta-item"><h5>Class / Arm</h5><p>'+escapeHtml(cls?.name||'-')+'</p></div><div class="report-meta-item"><h5>Term</h5><p>'+escapeHtml(term?.name||'-')+'</p></div></div><div class="report-meta" style="margin-top:10px;background:#e8f5e9"><div class="report-meta-item"><h5>Session</h5><p>'+escapeHtml(session?.name||'-')+'</p></div><div class="report-meta-item"><h5>Assessment</h5><p>Mid-Term</p></div><div class="report-meta-item"><h5>Subjects Recorded</h5><p>'+records.length+'</p></div></div><div class="table-container" style="margin-top:18px"><table class="report-table"><thead><tr><th>Subject</th><th>Major Test</th><th>Grade</th><th>Remark</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" style="text-align:center;padding:30px;">No mid-term scores recorded</td></tr>')+'</tbody></table></div><div style="margin-top:20px;background:#f8f9fa;padding:16px;border-radius:12px;text-align:center;display:grid;grid-template-columns:repeat(3,1fr);gap:12px"><div><small>Total Score</small><div style="font-size:1.3rem;font-weight:800;color:var(--primary)">'+total.toFixed(1)+' / '+possible+'</div></div><div><small>Average</small><div style="font-size:1.3rem;font-weight:800;color:var(--primary)">'+avg.toFixed(1)+' / 20</div></div><div><small>Overall %</small><div style="font-size:1.3rem;font-weight:800;color:var(--primary)">'+pct+'%</div></div></div><div class="report-summary">'+midTermRemarkBlockHtml(remark,comment)+'</div><div class="report-signature"><div class="signature-line"><div class="line">'+escapeHtml(teacherName)+'</div><p><strong>Class Teacher</strong><br>'+escapeHtml(teacherName)+'</p></div><div class="signature-line"><div class="line">'+escapeHtml(date)+'</div><p><strong>Date</strong><br>'+escapeHtml(date)+'</p></div></div><div class="grading-scale-info"><h4><i class="fas fa-info-circle"></i> Grading Scale</h4><div class="grading-scale-grid"><div class="grading-scale-item"><span>A+</span><span>95-100%</span></div><div class="grading-scale-item"><span>A</span><span>85-95%</span></div><div class="grading-scale-item"><span>B+</span><span>80-85%</span></div><div class="grading-scale-item"><span>B</span><span>70-80%</span></div><div class="grading-scale-item"><span>C</span><span>60-70%</span></div><div class="grading-scale-item"><span>D</span><span>50-60%</span></div><div class="grading-scale-item"><span>E</span><span>45-50%</span></div><div class="grading-scale-item"><span>F</span><span>Below 45%</span></div></div></div><div style="text-align:center;margin-top:18px;font-size:.65rem;color:#aaa"><i class="fas fa-shield-alt"></i> Powered by NGIS Assessment System | Supabase Cloud</div></div>';
@@ -5554,6 +5567,7 @@ async function downloadMidTermBulk(mode){if(window.ngisGenderReady)await window.
       const s=list[i];
       setProg(i,'Student '+(i+1)+' of '+list.length+': '+(s.name||''));
       await new Promise(r=>setTimeout(r,0));
+      if(!(recBy[String(s.id)]||[]).some(r=>ngisHasScore(r.major_test_score)))continue;
       holder.innerHTML=midTermMultiReportHtml(s,recBy[String(s.id)]||[],term,session,ctt,remBy[String(s.id)]||null).replace('class="midterm-report-card"','class="midterm-report-card report-card bulk-pdf-card"');
       const card=holder.querySelector('.bulk-pdf-card');
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
@@ -5570,8 +5584,9 @@ async function downloadMidTermBulk(mode){if(window.ngisGenderReady)await window.
     setProg(list.length,'Saving PDF...');
     const safe=v=>String(v||'').replace(/[^\w-]+/g,'_');
     const cls=classes.find(c=>sameId(c.id,classId));
+    if(!pdf)throw new Error('No scores entered yet for this class and term');
     pdf.save('NGIS_Mid-Term_Report_Cards_'+safe(cls?.name||'Class')+'_'+safe(term?.name)+'_'+safe(session?.name)+'.pdf');
-    showToast('Downloaded '+list.length+' report card(s) - one A4 page per student.','success');
+    showToast('Downloaded '+pdf.getNumberOfPages()+' report card(s) - one A4 page per student.','success');
   }catch(e){
     console.error(e);
     showToast('Error creating Mid-Term PDF: '+(e.message||e),'error');
@@ -8161,7 +8176,7 @@ function buildReport(student,all,termId,sessionId,classId){
   /* IRS / CRS: show only the religion subject this child actually has a score in. */
   const takes0=r=>!subKind(r.subject_id)||total(r)>0;
   const twinScored=r=>!hasReal(r)&&twinSubjects(r.subject_id).some(t=>all.some(q=>sameId(q.student_id,r.student_id)&&sameId(q.subject_id,t.id)&&hasReal(q)));
-  const takes=r=>takes0(r)&&!twinScored(r);
+  const takes=r=>hasReal(r)&&takes0(r)&&!twinScored(r);
   const mine=all.filter(r=>sameId(r.student_id,student.id)&&takes(r));
   const sa={};all.forEach(r=>{if(!takes(r))return;(sa[r.subject_id]=sa[r.subject_id]||[]).push(total(r));});
   const term=terms.find(x=>sameId(x.id,termId)),sess=sessions.find(x=>sameId(x.id,sessionId)),cls=classes.find(x=>sameId(x.id,classId));
@@ -8171,6 +8186,7 @@ function buildReport(student,all,termId,sessionId,classId){
   const body=mine.map(r=>{const t=total(r),g=grade(t);sum+=t;const av=sa[r.subject_id]?r2(sa[r.subject_id].reduce((a,b)=>a+b,0)/sa[r.subject_id].length):'-';
     const c='padding:6px 4px;border:1px solid #ddd;text-align:center;font-size:12px';
     return '<tr><td style="'+c+';text-align:left">'+esc(subName(r.subject_id))+'</td><td style="'+c+'">'+(num(r.test1_manual)!==null||num(r.test1)!==null?t1eff(r):'-')+'</td><td style="'+c+'">'+(r.test2??'-')+'</td>'+(SC.merged?'':'<td style="'+c+'">'+(r.project??'-')+'</td>')+'<td style="'+c+'">'+r2(eff(r))+'</td><td style="'+c+'">'+(r.exam??'-')+'</td><td style="'+c+';font-weight:700">'+t+'</td><td style="'+c+';font-weight:700">'+g[0]+'</td><td style="'+c+'">'+av+'</td><td style="'+c+';text-align:left">'+g[1]+'</td></tr>';}).join('');
+  if(!mine.length)return ngisNoScores(student);
   const n=mine.length,avg=n?r2(sum/n):0,og=grade(avg);
   const th='background:#1a5f2a;color:#fff;padding:7px 4px;font-size:11px;border:1px solid #1a5f2a';
   const rem=avg>=70?'An excellent performance. Keep it up!':avg>=50?'A good effort. More focus will bring better results.':'Needs serious improvement. Extra effort and parental support are advised.';
@@ -8195,6 +8211,8 @@ function addPage(pdf,cv,first){
   pdf.addImage(cv.toDataURL('image/jpeg',0.85),'JPEG',(210-w)/2,0,w,h,undefined,'FAST');
 }
 async function makePdf(items,filename){
+  items=items.filter(x=>!ngisIsNoScores(x));
+  if(!items.length){showToast('No scores entered yet. No report card was created.','error');return;}
   const {jsPDF}=window.jspdf;const pdf=new jsPDF('p','mm','a4',true);let i=0;
   const bar=document.createElement('div');bar.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1a5f2a;color:#fff;padding:10px 18px;border-radius:8px;z-index:99999;font-size:.9rem;box-shadow:0 4px 14px rgba(0,0,0,.3)';
   if(items.length>1)document.body.appendChild(bar);
@@ -8211,7 +8229,7 @@ const safe=s=>String(s||'report').replace(/[^a-z0-9]+/gi,'_');
 
 window.ngisTermlyCards=async function(classId,termId,sessionId){
   const all=await classData(classId,termId,sessionId);
-  const list=students.filter(x=>sameId(x.class_id,classId)&&all.some(r=>sameId(r.student_id,x.id))).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const list=students.filter(x=>sameId(x.class_id,classId)&&all.some(r=>sameId(r.student_id,x.id)&&hasReal(r))).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   return {list,html:st=>buildReport(st,all,termId,sessionId,classId)};
 };
 window.tsRStudents=function(){const c=$('tsRClass').value;$('tsRStudent').innerHTML=opts(students.filter(s=>sameId(s.class_id,c)).sort((a,b)=>String(a.name).localeCompare(b.name)),'-- Choose Student --',s=>s.name);};
@@ -8230,7 +8248,7 @@ window.tsRPdf=async function(){
 };
 window.tsRClassPdf=async function(){
   const s=rSel();if(!s)return;
-  try{const all=await classData(s.c,s.t,s.se);const list=students.filter(x=>sameId(x.class_id,s.c)&&all.some(r=>sameId(r.student_id,x.id))).sort((a,b)=>String(a.name).localeCompare(b.name));
+  try{const all=await classData(s.c,s.t,s.se);const list=students.filter(x=>sameId(x.class_id,s.c)&&all.some(r=>sameId(r.student_id,x.id)&&hasReal(r))).sort((a,b)=>String(a.name).localeCompare(b.name));
     if(!list.length){showToast('No scores for this class yet','error');return;}
     showToast('Building '+list.length+' report cards… please wait');
     await makePdf(list.map(st=>buildReport(st,all,s.t,s.se,s.c)),safe(classes.find(c=>sameId(c.id,s.c))?.name)+'_Report_Cards.pdf');
@@ -14839,6 +14857,7 @@ window.showSection=function(id,nav){_sx(id,nav);if(id==='caRecord'){const pt=$('
   }
 
   async function htmlToPdf(html,widthCss){
+    if(ngisIsNoScores(html))throw new Error('No scores entered yet');
     var host=document.createElement('div');
     host.style.cssText='position:fixed;left:-10000px;top:0;width:'+widthCss+';background:#fff;z-index:-1;padding:0;margin:0';
     host.innerHTML=html;document.body.appendChild(host);
@@ -15705,6 +15724,7 @@ window.showSection=function(id,nav){_sx(id,nav);if(id==='caRecord'){const pt=$('
     return out;
   }
   async function addCard(pdf,html,widthCss,first){
+    if(ngisIsNoScores(html))return;
     var host=document.createElement('div');
     host.style.cssText='position:fixed;left:-10000px;top:0;width:'+widthCss+';background:#fff;z-index:-1;padding:0;margin:0';
     host.innerHTML=html;document.body.appendChild(host);
@@ -15713,7 +15733,7 @@ window.showSection=function(id,nav){_sx(id,nav);if(id==='caRecord'){const pt=$('
       await new Promise(function(r){requestAnimationFrame(function(){requestAnimationFrame(r);});});
       var canvas=await html2canvas(card,{scale:2.2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false,width:card.scrollWidth,height:card.scrollHeight,windowWidth:Math.max(document.documentElement.clientWidth,900)});
       var pageW=210,pageH=297,m=6,uw=pageW-2*m,uh=pageH-2*m,rw=canvas.width/2.2,rh=canvas.height/2.2,k=Math.min(uw/rw,uh/rh),iw=rw*k,ih=rh*k;
-      if(!first)pdf.addPage();
+      if(pdf.__used)pdf.addPage();pdf.__used=true;
       pdf.addImage(canvas.toDataURL('image/jpeg',0.9),'JPEG',m+(uw-iw)/2,m+(uh-ih)/2,iw,ih,undefined,'FAST');
     }finally{host.remove();}
   }
@@ -15822,6 +15842,7 @@ window.showSection=function(id,nav){_sx(id,nav);if(id==='caRecord'){const pt=$('
             else if(cd.k==='m')await addCard(pdf,await buildMidTermReportCardHTML(j.s,termId,sessionId),'194mm',k===0);
             else await addCard(pdf,cd.termly.html(j.s),'794px',k===0);
           }
+          if(!pdf.__used)throw new Error('No scores entered yet');
           var blob=pdf.output('blob');
           var path=token()+'/'+safeFile(j.s.name)+'_'+safeFile(weekMode?(termWeeks.length===1?termWeeks[0].name:termWeeks.length+'_weeks'):(term&&term.name))+'_Report_Card.pdf';
           var up=await supabaseClient.storage.from(BUCKET).upload(path,blob,{contentType:'application/pdf',upsert:false});
@@ -17267,6 +17288,55 @@ window.ngisFbCsv=function(){
   var csv='\ufeff'+cols.join(',')+'\n'+st.all.map(function(f){return cols.map(function(c){return q(f[c]);}).join(',');}).join('\n');
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='NGIS_App_Feedback_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
 };
+})();
+</script>
+<script>
+/* NGIS in-app help assistant: AI answers via the "help-assistant" function, built-in guides as backup. */
+(function(){
+var GUIDES=[["Dashboard", "Your home screen. Use the menu to open any feature."], ["Enter Assessment", "Choose class, week and subject, type the scores, then tap Save Assessment."], ["Mid-Term Assessment", "Choose class, subject, term and session, enter scores, then tap Save Mid-Term Score. Class teachers can also save observations and recommendations."], ["Download Scores (Excel)", "Choose session, term, subject and class, then tap the download button for weekly or mid-term scores."], ["View Reports", "See your saved entries. Filter by session, term and class."], ["View My Entries", "See your saved entries. Filter by session, term and class."], ["Weekly Report Cards", "Choose class, student and week, tap Generate Report, then Print or Download PDF."], ["Report Cards", "Choose class, student and week, tap Generate Report, then Print or Download PDF."], ["Termly Comments", "Choose class, term and session. Fill in comments, attendance and traits, then save."], ["Termly Comments & Next Term", "Choose class, term and session. Enter days school opened and next term date, then save. Save comments too."], ["Download Report Cards (ZIP)", "Choose class, session, term and what to download, pick a folder arrangement, then download."], ["Download All Report Cards (ZIP)", "Choose class, session, term and what to download, then download."], ["Parent Phone Numbers", "Choose a class, then enter or update parents' numbers and save."], ["Parent Notifications", "Choose Send alert or Send report cards, pick the class, write or check the message, then send. History shows past messages."], ["Submit CBT Questions", "Enter quiz title, class, subject, week, term and duration, add your questions, check the number detected, then submit."], ["Assignments", "Create Assignment: title, format, class, subject, due date and maximum score, then publish."], ["CBT Student Feedback", "Choose class, quiz and student to see attempts and give feedback."], ["Exam Inbox", "Teachers: enter the exam title, choose files and upload. Administrators: filter by teacher and send corrections back."], ["E-Notes (Teach Online)", "Tap New E-Note, choose class and subject, add the title and notes (video or link optional), then save."], ["Lesson Plans", "Tap New Lesson Plan and fill it in. Use the filters to find existing plans and their status."], ["HOD Portal", "For Heads of Department: filter lesson plans by teacher, class or week and review them."], ["HOD Staff Checklist", "Open it, complete the checklist for the staff member, then save."], ["Lesson Observation Form", "Open it, fill in the lesson you observed, then save."], ["Incident & Concern Form", "Open it, describe what happened and who was involved, then submit. In an emergency tell a school leader in person first."], ["Today at School", "Choose class and date, record the day's activities, then save."], ["Termly Score Entry", "Choose class, subject, term and session. Enter scores, or Download Scoresheet, fill it and Upload Filled Scoresheet."], ["General C.A Record", "Choose class, subject, term and session to see the continuous assessment record."], ["Nursery Observation", "Choose session, term, class, child and week, write observations and recommendations, then Save Sheet. You can preview or export it."], ["Early Years Mid-Term", "Choose session, term, class and pupil, fill in strengths, areas to improve and actions, then save."], ["Nursery Term Report", "Choose session, term and class, then complete each child's report."], ["Register Learner", "Register a new learner in your class, or select learners and promote them."], ["Observation Monitor", "Choose week and class to see which observation sheets are done."], ["Nursery Subjects", "Tap Add Standard Subjects, or Add Subject to type your own."], ["Class Register", "Choose class, term and week, mark attendance (or Mark All Present), tap Save Week Register, then Sign & Submit Week."], ["Register Summary", "Choose class, session and term to see totals. Save, submit, print or export."], ["Student Genders", "Choose a class, tap Show and set genders. Lists can be downloaded or printed."], ["Set Genders", "Choose a class, tap Show and set each student's gender."], ["My Class Students", "See and search your class, or tap Add Student."], ["My Dashboard", "Your home screen with your results and quizzes."], ["My Child's Daily Story", "See what happened at school for the chosen date."], ["Take CBT Quiz", "Pick an available quiz, answer the questions, then tap Submit Quiz."], ["My Assignments", "Open an assignment, read the instructions, do it and submit before the due date. Tap Refresh if it is missing."], ["My Report Card", "Choose the week, then Print or Download PDF."], ["Termly Results (Parent)", "Shows published termly results. Tap Download PDF. If nothing shows, ask the school."], ["My Progress", "See how results have changed over time."], ["Mid-Term Report", "View the mid-term results for the chosen term and session."], ["E-Notes & Lessons", "Choose a subject and open a lesson. Tap Refresh for new ones."], ["My Feedback", "See feedback you sent to the school."], ["Management Portal", "Home screen for school management."], ["Management Accounts", "Create and manage logins for management staff."], ["Staff Activity", "Choose a date and tap Show to see logins and logouts. Export to Excel if needed."], ["Classes", "Tap Add Class, enter the name and section, then save."], ["Terms & Sessions", "Add a term or academic session and check which session is active."], ["Weeks", "Tap Add Week and enter its name and dates."], ["Promote Students", "Choose current class and next class, select students, then Promote Selected Students. Check carefully first."], ["Subjects", "Tap Add Subject to create one."], ["Students", "Tap Add Student, or search the list to manage a student."], ["Result Analysis", "Choose the filters to compare assessment results."], ["Teachers", "Tap Add Teacher, or search the list to manage a teacher."], ["Class Teachers", "Assign a class teacher to each class."], ["Comments", "Read parent feedback, filtered by class or student."], ["CBT / Online Quiz", "Create a quiz with title, class, subject, week and duration, add questions, then Publish Quiz."], ["All Reports", "Filter and view reports across the school."], ["Mid-Term Analysis", "Choose term, session and class, set the fail mark, and view performance."], ["Mid-Term Broadsheet", "Choose term, session and class to generate the class sheet."], ["Departments & HODs", "Tap Add Department and assign its Head of Department."], ["Register Backup", "Download register backups (JSON or CSV). Take a backup before restoring anything."], ["Full Backup (JSON + CSV)", "Tap Backup Everything and keep the file somewhere safe."], ["Termly Report Cards", "Choose class, term and student, then Preview, Download PDF, or Whole Class PDF."], ["Termly Broadsheet", "Choose class, term and session, tap Generate, then Print or Excel."], ["Termly Analysis", "Choose class, term and session to view performance."], ["Session Cumulative", "Choose class and session, tap Generate, then Print or Excel."], ["Progress Tracker", "Choose class and student, tap View Progress, then Download PDF."], ["Publish Results & Exam CBT", "Choose term and session, tap Show Classes, then publish or unpublish. Parents see only published results."], ["Fees & Result Access", "Choose a class, tap Show, select students, then Block Selected or Allow Selected."], ["Parent Feedback", "Read messages from parents, filtered by class or student."], ["Admin → Teacher Feedback", "Choose a teacher, write the issue and instructions, then Send to Teacher."], ["Log in", "Choose your account type and enter the details the school gave you. If they are rejected, ask the school administrator."]];
+function role(){try{return (currentUser&&currentUser.role)||'visitor';}catch(e){return 'visitor';}}
+function menus(){var out=[];document.querySelectorAll('[onclick*="showSection("]').forEach(function(el){var t=el.textContent.trim();if(t&&el.getClientRects().length&&out.indexOf(t)<0)out.push(t);});return out.slice(0,70);}
+function screen(){var t=document.getElementById('pageTitle');return role()==='visitor'?'Login screen':(t?t.textContent.trim():'');}
+function norm(t){return t.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+function find(q){var words=norm(q).split(' ').filter(function(w){return w.length>2&&['how','the','can','for','and','you','what','where'].indexOf(w)<0;}),best=null,score=0;
+  GUIDES.forEach(function(g){var t=' '+norm(g[0])+' ',d=' '+norm(g[1])+' ',n=0;words.forEach(function(w){if(t.indexOf(w)>-1)n+=3;else if(d.indexOf(w)>-1)n+=1;});if(n>score){score=n;best=g;}});
+  return best;}
+function offline(q){var g=find(q);return g?g[0]+': '+g[1]:'I could not find that. Tap "Topics" and choose a feature, or ask the school administrator.';}
+function menuEl(label){return [].slice.call(document.querySelectorAll('[onclick*="showSection("]')).filter(function(e){return norm(e.textContent)===norm(label)&&e.getClientRects().length;})[0];}
+
+var css=document.createElement('style');
+css.textContent='#hpBtn{position:fixed;right:16px;bottom:16px;z-index:9000;background:#1a5f2a;color:#fff;border:0;border-radius:30px;padding:12px 18px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)}'+
+'#hpBox{position:fixed;right:12px;bottom:70px;z-index:9001;width:min(360px,calc(100vw - 24px));height:min(480px,calc(100vh - 100px));background:#fff;color:#222;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.3);display:none;flex-direction:column;overflow:hidden}'+
+'#hpHead{background:#1a5f2a;color:#fff;padding:12px;font-weight:700;display:flex;justify-content:space-between}#hpHead button{background:none;border:0;color:#fff;font-size:1.2rem;cursor:pointer}'+
+'#hpLog{flex:1;overflow-y:auto;padding:10px;font-size:.88rem}.hpM{padding:8px 11px;border-radius:10px;margin:6px 0;white-space:pre-wrap;background:#eef3ef}.hpU{background:#1a5f2a;color:#fff;margin-left:40px}'+
+'#hpRow{display:flex;gap:6px;padding:8px;border-top:1px solid #ddd}#hpIn{flex:1;min-width:0;padding:9px;border:1px solid #bbb;border-radius:8px;font-size:16px}#hpSend{background:#1a5f2a;color:#fff;border:0;border-radius:8px;padding:0 14px}'+
+'.hpC{display:inline-block;margin:4px 4px 0 0;padding:6px 10px;border:1px solid #1a5f2a;border-radius:16px;background:#fff;color:#1a5f2a;font-size:.8rem;cursor:pointer}#hpTop{background:#fff;color:#1a5f2a;border:1px solid #1a5f2a;border-radius:8px}'+
+'@media print{,#hpBox{display:none!important}}';
+document.head.appendChild(css);
+document.body.insertAdjacentHTML('beforeend','<button id="hpBtn" type="button">? Help</button><div id="hpBox" role="dialog" aria-label="App help"><div id="hpHead">NGIS Help Assistant<button type="button" id="hpX" aria-label="Close">×</button></div><div id="hpLog" aria-live="polite"></div><div id="hpRow"><button type="button" id="hpTop">Topics</button><input id="hpIn" maxlength="500" placeholder="How do I…?"><button type="button" id="hpSend">Ask</button></div></div>');
+var $=function(i){return document.getElementById(i);},history=[],busy=false,owner=null;
+function chip(label,fn){var b=document.createElement('button');b.type='button';b.className='hpC';b.textContent=label;b.onclick=fn;return b;}
+function show(g){add(g[0]+'\n'+g[1]);var el=menuEl(g[0]);if(el)$('hpLog').appendChild(chip('Take me there',function(){$('hpBox').style.display='none';el.click();}));$('hpLog').scrollTop=$('hpLog').scrollHeight;}
+function topics(all){var list=GUIDES.filter(function(g){return all||(role()==='visitor'?g[0]==='Log in':menuEl(g[0]));});if(!list.length)list=GUIDES;
+  var d=add('Choose a feature:');list.forEach(function(g){d.appendChild(chip(g[0],function(){show(g);}));});
+  if(!all&&role()!=='visitor')d.appendChild(chip('Show all topics',function(){topics(true);}));d.scrollIntoView({block:'start'});}
+function add(text,mine){var d=document.createElement('div');d.className='hpM'+(mine?' hpU':'');d.textContent=text;$('hpLog').appendChild(d);$('hpLog').scrollTop=$('hpLog').scrollHeight;return d;}
+function who(){try{return currentUser?String(currentUser.id):'';}catch(e){return '';}}
+function open(){if(owner!==who()){owner=who();history=[];$('hpLog').textContent='';add('Hello! Ask me how to do anything in this app. Please do not type passwords.');topics();}$('hpBox').style.display='flex';$('hpIn').focus();}
+async function send(){
+  var q=$('hpIn').value.trim();if(!q||busy)return;busy=true;$('hpIn').value='';add(q,true);
+  var wait=add('Thinking…');history.push({role:'user',content:q});history=history.slice(-7);
+  var answer;
+  try{
+    var r=await Promise.race([supabaseClient.functions.invoke('help-assistant',{body:{messages:history,role:role(),screen:screen(),menus:menus()}}),new Promise(function(_,no){setTimeout(no,20000);})]);
+    if(r.error||!r.data||!r.data.answer)throw 0;
+    answer=r.data.answer;history.push({role:'assistant',content:answer});
+  }catch(e){answer='(AI is unavailable, showing the built-in guide)\n'+offline(q);history.pop();}
+  wait.textContent=answer;busy=false;
+}
+$('hpBtn').onclick=function(){$('hpBox').style.display==='flex'?$('hpBox').style.display='none':open();};
+$('hpX').onclick=function(){$('hpBox').style.display='none';};
+$('hpSend').onclick=send;$('hpTop').onclick=function(){topics();};$('hpIn').onkeydown=function(e){if(e.key==='Enter')send();};
 })();
 </script>
 </body>
